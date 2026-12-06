@@ -1,0 +1,23 @@
+# Conda environment for Dispatch Drill.
+# Create:  conda env create -f environment.yml
+# Update:  conda env update -f environment.yml --prune
+name: dispatch-drill
+channels:
+  - defaults
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      # Runtime (versions pinned to what was installed and tested on 2026-12-06)
+      - anthropic==2.17.0
+      - fastapi==0.165.2
+      - uvicorn[standard]==0.55.0
+      - twilio==9.14.0
+      - pydantic==2.14.4
+      - pydantic-settings==2.16.4
+      - python-multipart==0.0.34
+      # Development and tests
+      - pytest==9.2.0
+      - pytest-asyncio==1.5.0
+      - httpx==0.29.0
+      - websockets==17.4
