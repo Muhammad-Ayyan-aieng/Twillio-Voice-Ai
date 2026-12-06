@@ -1,0 +1,48 @@
+# Development log
+
+Newest first. Each entry: what was done, what was verified, what is open.
+
+## 2026-12-06: Day 1, intake to working skeleton
+
+**Intake**
+- Read the hackathon overview and the Official Rules (pasted by hand; Devpost blocks automated reads).
+  Key facts recorded in docs/PROJECT_PLAN.md: deadline 2027-01-25 17:00 PT, judging until
+  2027-02-16, equal-weight criteria with Technological Implementation as tie-break, one track per
+  project, ConversationRelay unavailable on trial accounts, one $25 promo code that expires on Jan 25.
+- Read the ConversationRelay docs (TwiML attributes, WebSocket messages, voices, interruptions).
+- Chose the idea (D-001), Track 2 (D-002), the stack (D-003, D-004).
+
+**Built (v0.1.0)**
+- Conda env `dispatch-drill` (Python 3.12) with pinned dependencies (`environment.yml`, `pyproject.toml`).
+- Simulation engine: scenario schema and loader, deterministic state and distress rules,
+  heuristic plus background LLM analyzer, character prompts with director notes, audio-tag filter.
+- LLM client on the Anthropic SDK 2.17: streaming, structured outputs, prompt caching,
+  server-side refusal fallbacks, per-model low-latency thinking settings; offline fake backend.
+- CallSession: streamed replies, barge-in handling, unprompted speech from a clock (timeline events,
+  silence nudges), hang-ups, time limit, ending by phrase or `*`.
+- FastAPI app: signed webhooks, menu, ConversationRelay TwiML, HMAC-authenticated relay socket,
+  concurrency and daily limits, after-call evaluation, SQLite storage without full numbers, SMS,
+  landing and debrief pages (inline SVG distress chart).
+- Evaluator: metrics, LLM judge with verified evidence quotes, heuristic fallback.
+- Three original scenarios: flood (parent and children), earthquake (hard-of-hearing older man),
+  intruder (whisper-only caller).
+- Scripts: text-mode drill, fake Twilio client, TTFT benchmark.
+- Docs: README, architecture, decisions, scenario authoring, testing, week-1 tests, this log; LICENSE (MIT), NOTICE.
+
+**Verified**
+- 57 automated tests pass (three consecutive runs).
+- Offline text drill and a real-server WebSocket smoke test pass (details in docs/TESTING.md).
+
+**Bugs found and fixed today**
+- `apply_turn` compared a topic name against the list of Fact objects (always true); fixed before the first run.
+- An invalid scenario regex raised `re.error` instead of a validation error; now a clear `ValueError`.
+- Background debrief task could be cancelled when the test client's event loop closed; tests now keep the client open.
+- Topic false positive: "take the kids to the roof" counted as asking about people; topics now count only in questions.
+- "What number are you calling from?" was not detected as a callback question; patterns widened.
+- NOTICE listed the `anthropic` library as MIT; package metadata says Apache-2.0; corrected.
+
+**Open**
+- Week-1 tests T1–T7 (need the upgraded Twilio account, a number and a tunnel).
+- Choose the character model after T2.
+- Review the checklist against a published call-processing standard (D-009).
+- Not yet committed to git: waiting for approval of the commit workflow.
