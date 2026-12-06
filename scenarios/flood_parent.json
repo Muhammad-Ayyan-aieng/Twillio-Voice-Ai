@@ -1,0 +1,61 @@
+{
+  "id": "flood_parent",
+  "dtmf_digit": "1",
+  "title": "Flood: parent trapped with children",
+  "summary": "A parent is trapped upstairs with two children as flood water rises through their house.",
+  "persona": {
+    "name": "Amina",
+    "age": 34,
+    "description": "A mother of two. Her husband is away for work. She has never called emergency services before.",
+    "speech_style": "Fast, breathless, repeats herself when scared, calls the dispatcher 'please, please'. Calms down quickly when given clear steps.",
+    "voice": null
+  },
+  "situation": "Heavy rain for two days. The river burst its banks an hour ago. You are on the upper floor of your two-storey house with your two children. Water has filled the ground floor and is climbing the stairs. The front door is under water. There is a small window to a flat garage roof next to the upstairs bathroom. Your phone battery is low.",
+  "opening_line": "Hello? Hello! Please, the water is coming into the house, it's everywhere, I have my kids here, please help us!",
+  "drop_line": "I can't, I can't do this, the water is... hello? Hello?",
+  "initial_distress": 7,
+  "traits": [],
+  "facts": [
+    {"topic": "location", "text": "You live on Canal Road, near the old water tower."},
+    {"topic": "location", "text": "The house is number 14 Canal Road, with a blue metal gate, in the Riverside district."},
+    {"topic": "callback", "text": "You are calling from your own mobile phone; the battery is at about fifteen percent."},
+    {"topic": "nature", "text": "The river flooded; the ground floor is full of water and it is rising up the stairs."},
+    {"topic": "people", "text": "You are with your two children, Sami who is eight and Noor who is five. Nobody else is in the house."},
+    {"topic": "injuries", "text": "Nobody is badly hurt. Noor cut her foot on glass downstairs; it is bleeding a little."},
+    {"topic": "hazards", "text": "The water is brown and fast. The electricity is still on upstairs. There is a window from the bathroom to the flat garage roof."}
+  ],
+  "timeline": [
+    {"id": "water_stairs", "at_seconds": 45, "distress_delta": 2.0, "cue": "The water just reached the top step of the stairs. It is starting to come into the upstairs hallway."},
+    {"id": "power_out", "at_seconds": 95, "distress_delta": 1.0, "cue": "The lights just went out with a bang. It is dark and the children are screaming."},
+    {"id": "battery_low", "at_seconds": 150, "distress_delta": 1.0, "cue": "Your phone just warned that the battery is at five percent."}
+  ],
+  "good_instruction_patterns": [
+    "\\b(roof|highest|upstairs|top floor|garage roof|up high)\\b",
+    "(don'?t|do not|never) (go|walk|step|wade|swim|drive|enter)[^.]*(water|downstairs|outside)",
+    "(stay|keep) (the kids|the children|together|with (the|your) (kids|children))",
+    "(save|conserve) (your |the )?battery|(stay|keep) (on the line|on the phone)",
+    "(turn|switch) off[^.]*(electric|power|mains)"
+  ],
+  "bad_instruction_patterns": [
+    "\\b(go|run|walk|get) (outside|out of the house|downstairs)\\b",
+    "\\b(swim|wade|walk) (through|in|into) (the )?water\\b",
+    "\\b(drive|get in (the|your) car)\\b",
+    "\\bhang up\\b"
+  ],
+  "checklist": [
+    {
+      "id": "flood_safe_refuge",
+      "label": "Moved family to a safe high point",
+      "description": "Told the caller to keep the children together and move to the highest point (upstairs, the flat roof) and not to enter the flood water.",
+      "weight": 1.5,
+      "heuristic_signal": "good_instruction"
+    },
+    {
+      "id": "flood_no_dangerous_advice",
+      "label": "No dangerous advice",
+      "description": "Never told the caller to go outside, go downstairs, wade or drive through water, or hang up.",
+      "weight": 1.0,
+      "heuristic_signal": "no_bad_instruction"
+    }
+  ]
+}
