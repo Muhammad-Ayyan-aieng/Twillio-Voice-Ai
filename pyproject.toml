@@ -1,0 +1,29 @@
+[project]
+name = "dispatch-drill"
+version = "0.1.0"
+description = "Voice-first training simulator for emergency dispatchers, built on Twilio ConversationRelay and Claude."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic==2.17.0",
+    "fastapi==0.165.2",
+    "uvicorn[standard]==0.55.0",
+    "twilio==9.14.0",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "python-multipart==0.0.34",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "httpx==0.29.0",
+    "websockets==17.4",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
