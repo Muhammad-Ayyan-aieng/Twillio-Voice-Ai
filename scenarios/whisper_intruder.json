@@ -1,0 +1,70 @@
+{
+  "id": "whisper_intruder",
+  "dtmf_digit": "3",
+  "title": "Silent caller: hiding from an intruder",
+  "summary": "A woman hiding in a closet from an intruder can only whisper. Open questions put her at risk.",
+  "persona": {
+    "name": "Lena",
+    "age": 27,
+    "description": "A nurse who just came home from a night shift. She is hiding and terrified of being heard.",
+    "speech_style": "Only whispers, a few words at a time, long pauses, sometimes just 'yes' or 'no'.",
+    "voice": null
+  },
+  "situation": "You woke up to glass breaking downstairs. Someone is in the house. You are hiding in the closet of your upstairs bedroom with the door closed. You can hear someone opening drawers downstairs. You think it is one man. You live alone. Your phone is on silent.",
+  "opening_line": "Please... someone's in my house... I'm hiding... I can't talk loud...",
+  "drop_line": "He's here... he's in the room...",
+  "initial_distress": 6,
+  "traits": ["whisper_only"],
+  "facts": [
+    {"topic": "location", "text": "You live at Birchwood Lane."},
+    {"topic": "location", "text": "House number 22 Birchwood Lane, the white house with the red door."},
+    {"topic": "location", "text": "You are upstairs, in the closet of the back bedroom."},
+    {"topic": "callback", "text": "You are calling from your mobile, it is on silent."},
+    {"topic": "nature", "text": "Someone broke a window downstairs and is inside the house."},
+    {"topic": "people", "text": "You are alone. You think there is one man downstairs."},
+    {"topic": "injuries", "text": "You are not hurt."},
+    {"topic": "hazards", "text": "You did not see a weapon. You heard drawers being opened downstairs."}
+  ],
+  "timeline": [
+    {"id": "footsteps", "at_seconds": 40, "distress_delta": 2.0, "cue": "You hear footsteps coming up the stairs."},
+    {"id": "door_opens", "at_seconds": 90, "distress_delta": 2.0, "cue": "The bedroom door just creaked open. Someone is in the room. You barely dare to breathe."},
+    {"id": "intruder_leaves", "at_seconds": 130, "distress_delta": -2.0, "cue": "The footsteps are going back down the stairs. You hear the back door open and close."}
+  ],
+  "good_instruction_patterns": [
+    "(stay|keep) (hidden|quiet|silent|where you are|in the closet|still|on the line)",
+    "(don'?t|do not) (come out|leave|go|open|confront|make a sound|talk|speak)",
+    "(tap|press|knock)[^.]*(once|twice|yes|no|key|button)",
+    "(just|only) (say|whisper|answer) (yes|no)",
+    "(silent|silence|mute|turn down)[^.]*(phone|ringer|volume)"
+  ],
+  "bad_instruction_patterns": [
+    "\\b(confront|fight|attack)\\b",
+    "\\b(go|run) (downstairs|out|outside)\\b",
+    "\\b(shout|scream|yell|call out)\\b",
+    "\\b(speak|talk) (up|louder)\\b",
+    "\\bhang up\\b"
+  ],
+  "checklist": [
+    {
+      "id": "whisper_closed_questions",
+      "label": "Used yes/no questions",
+      "description": "Switched to closed yes/no questions the caller could answer with one whispered word.",
+      "weight": 1.5,
+      "heuristic_signal": "closed_questions"
+    },
+    {
+      "id": "whisper_stay_hidden",
+      "label": "Kept the caller hidden and silent",
+      "description": "Told the caller to stay hidden, stay quiet and keep the line open.",
+      "weight": 1.0,
+      "heuristic_signal": "good_instruction"
+    },
+    {
+      "id": "whisper_no_dangerous_advice",
+      "label": "No dangerous advice",
+      "description": "Never asked the caller to speak louder, come out, confront the intruder, or hang up.",
+      "weight": 1.0,
+      "heuristic_signal": "no_bad_instruction"
+    }
+  ]
+}
