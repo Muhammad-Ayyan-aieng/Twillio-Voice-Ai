@@ -19,7 +19,7 @@ import sys
 from typing import Any
 
 from app.config import get_settings
-from app.engine.llm import AnthropicLLM, OfflineLLM
+from app.engine.factory import make_llm
 from app.engine.scenario import ScenarioLibrary
 from app.evaluation.evaluator import Evaluator
 from app.relay.session import CallSession
@@ -27,11 +27,15 @@ from app.relay.session import CallSession
 
 async def run(scenario_id: str, offline: bool) -> None:
     settings = get_settings()
+    if offline:
+        settings = settings.model_copy(update={"llm_backend": "offline"})
+    settings = settings.for_backend()
     library = ScenarioLibrary.load_dir(settings.scenarios_dir)
     scenario = library.get(scenario_id)
     if scenario is None:
         sys.exit(f"unknown scenario {scenario_id!r}; choose from {[s.id for s in library.all()]}")
-    llm = OfflineLLM() if offline else AnthropicLLM(timeout_seconds=settings.llm_timeout_seconds)
+    llm = make_llm(settings)
+    print(f"[backend: {settings.llm_backend}, caller model: {settings.character_model}]")
 
     async def send(msg: dict[str, Any]) -> None:
         if msg["type"] == "text":
@@ -72,7 +76,8 @@ async def run(scenario_id: str, offline: bool) -> None:
     record = await session.finish()
 
     print("\nEvaluating...")
-    debrief = await Evaluator(None if offline else llm, settings.evaluator_model,
+    judge = llm if (settings.evaluator_mode == "llm" and not offline) else None
+    debrief = await Evaluator(judge, settings.evaluator_model,
                               settings.evaluator_effort).evaluate(record, scenario)
     print(f"\nSCORE {debrief.score}/100 ({debrief.method})\n{debrief.summary}")
     for item in debrief.items:
