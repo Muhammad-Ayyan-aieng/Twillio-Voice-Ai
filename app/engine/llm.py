@@ -79,10 +79,16 @@ class OfflineLLM:
 
 
 class AnthropicLLM:
-    def __init__(self, timeout_seconds: float = 20.0, max_retries: int = 1):
+    def __init__(self, timeout_seconds: float = 20.0, max_retries: int = 1, api_key: str = ""):
         self._timeout = timeout_seconds
         self._max_retries = max_retries
+        self._api_key = api_key
         self._client_obj: anthropic.AsyncAnthropic | None = None
+
+    @classmethod
+    def from_settings(cls, settings: Any) -> "AnthropicLLM":
+        return cls(timeout_seconds=settings.llm_timeout_seconds,
+                   api_key=settings.anthropic_api_key.get_secret_value())
 
     @property
     def _client(self) -> anthropic.AsyncAnthropic:
@@ -90,7 +96,10 @@ class AnthropicLLM:
         # Credentials resolve from ANTHROPIC_API_KEY or an `ant auth login` profile.
         if self._client_obj is None:
             try:
-                self._client_obj = anthropic.AsyncAnthropic(timeout=self._timeout, max_retries=self._max_retries)
+                kwargs: dict[str, Any] = {"timeout": self._timeout, "max_retries": self._max_retries}
+                if self._api_key:
+                    kwargs["api_key"] = self._api_key
+                self._client_obj = anthropic.AsyncAnthropic(**kwargs)
             except anthropic.AnthropicError as e:
                 raise LLMError(f"cannot create Anthropic client (credentials?): {e}") from e
         return self._client_obj
