@@ -1,6 +1,6 @@
 [project]
 name = "dispatch-drill"
-version = "0.1.0"
+version = "0.2.0"
 description = "Voice-first training simulator for emergency dispatchers, built on Twilio ConversationRelay and Claude."
 readme = "README.md"
 license = { text = "MIT" }
@@ -13,13 +13,14 @@ dependencies = [
     "pydantic==2.14.4",
     "pydantic-settings==2.16.4",
     "python-multipart==0.0.34",
+    "httpx==0.29.0",
+    "google-genai==3.7.0",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",
-    "httpx==0.29.0",
     "websockets==17.4",
 ]
 
