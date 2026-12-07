@@ -9,7 +9,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
@@ -31,7 +31,12 @@ class Settings(BaseSettings):
     sms_enabled: bool = False
 
     # --- LLM ---
-    llm_backend: Literal["anthropic", "offline"] = "anthropic"  # offline = free scripted caller
+    # anthropic | gemini | ollama (local, free) | offline (scripted caller, for protocol tests)
+    llm_backend: Literal["anthropic", "gemini", "ollama", "offline"] = "anthropic"
+    # The SDK only reads ANTHROPIC_API_KEY from the process environment, not from .env,
+    # so we load it here and pass it explicitly. Empty = let the SDK resolve credentials
+    # itself (environment variable or an `ant auth login` profile).
+    anthropic_api_key: SecretStr = SecretStr("")
     character_model: str = "claude-opus-5-5"
     character_effort: Effort = "low"
     character_max_tokens: int = Field(default=1024, ge=64)
@@ -40,7 +45,16 @@ class Settings(BaseSettings):
     analyzer_effort: Effort = "low"
     evaluator_model: str = "claude-opus-5-5"
     evaluator_effort: Effort = "medium"
+    evaluator_mode: Literal["llm", "heuristic"] = "llm"  # heuristic = rule-based judge only
     llm_timeout_seconds: float = 20.0
+
+    # --- Google Gemini (LLM_BACKEND=gemini) ---
+    gemini_api_key: SecretStr = SecretStr("")
+    gemini_character_model: str = "gemini-3.5-flash-lite"  # stable, fastest, free tier
+    gemini_analyzer_model: str = "gemini-3.5-flash-lite"
+    gemini_evaluator_model: str = "gemini-3.8-flash"
+    # Thinking level for the live caller voice (minimal|low|medium|high). Lower = faster.
+    gemini_thinking_level: Literal["minimal", "low", "medium", "high"] = "minimal"
 
     # --- Voice (ConversationRelay) ---
     tts_provider: str = "ElevenLabs"
@@ -63,6 +77,46 @@ class Settings(BaseSettings):
     # --- Storage / content ---
     database_path: str = "data/dispatch_drill.sqlite3"
     scenarios_dir: str = "scenarios"
+
+    # --- Ollama, local models (LLM_BACKEND=ollama) ---
+    # 127.0.0.1, not "localhost": on Windows "localhost" tries IPv6 first and added a
+    # measured ~2 s to every request (2026-12-07, scripts/bench_threads.py).
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    # qwen2.5:3b: no thinking mode, first token ~0.12 s, ~15 tok/s on this laptop's CPU.
+    # qwen3:4b was rejected: it always reasons, and with think=false the reasoning leaks
+    # into the spoken reply (~12 s per answer).
+    ollama_character_model: str = "qwen2.5:3b"
+    ollama_analyzer_model: str = "qwen2.5:3b"
+    ollama_evaluator_model: str = "qwen2.5:3b"
+    ollama_think: bool = False
+    # 0 = Ollama's default. Measured: generation ~15 tok/s at 4, 8, 12 and 14 threads alike
+    # (memory-bandwidth bound), so more threads do not help on this CPU.
+    ollama_num_thread: int = Field(default=0, ge=0)
+    ollama_keep_alive: str = "30m"  # keep the model in RAM between calls (avoids reload delay)
+
+    def for_backend(self) -> "Settings":
+        """Copy whose model fields match the selected backend, so the rest of the app can
+        always read character_model / analyzer_model / evaluator_model."""
+        if self.llm_backend == "ollama":
+            return self.model_copy(update={
+                "character_model": self.ollama_character_model,
+                "analyzer_model": self.ollama_analyzer_model,
+                "evaluator_model": self.ollama_evaluator_model,
+                # A local Ollama serves one request at a time: a background LLM analyzer
+                # queued in front of the caller's reply pushed first-token time from
+                # 0.3-2.3 s to 1.3-15.7 s (measured 2026-12-07). Heuristic only.
+                "analyzer_mode": "heuristic",
+                # qwen2.5:3b as judge (tested 2026-12-07): 81 s, wrong evidence, a hallucinated
+                # "checked for hazards" in the summary. The rule-based judge was correct.
+                "evaluator_mode": "heuristic",
+            })
+        if self.llm_backend == "gemini":
+            return self.model_copy(update={
+                "character_model": self.gemini_character_model,
+                "analyzer_model": self.gemini_analyzer_model,
+                "evaluator_model": self.gemini_evaluator_model,
+            })
+        return self
 
     @property
     def base_url(self) -> str:
