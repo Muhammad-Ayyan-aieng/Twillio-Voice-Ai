@@ -63,3 +63,15 @@ Each entry: the decision, why, the alternatives considered, and what would make 
 ## D-014 English first (2026-12-06)
 - **Decision:** English only in the MVP; Turkish is a stretch goal (it has default voices); Urdu and Arabic only after their support is confirmed.
 - **Why:** The rules require English materials; Urdu and Arabic are not in ConversationRelay's default language table.
+
+## D-015 Pluggable LLM backends; local Ollama with qwen2.5:3b for free development (2026-12-07)
+- **Decision:** `LLM_BACKEND` selects `anthropic`, `gemini`, `ollama` or `offline` behind one `LLMClient` interface (`app/engine/factory.py`). For free local runs the default model is `qwen2.5:3b`. With `ollama`, the analyzer and the judge are forced to rule-based (`heuristic`).
+- **Why:**
+  - Gemini returned 403: the free tier was not available for the Google project without billing. Dropped for now; the code stays.
+  - `qwen3:4b` was rejected: it always reasons, and with `think=false` the reasoning leaked into the spoken reply (~12 s per answer).
+  - Measured on the dev laptop (Intel Core Ultra 5 225H, 14 cores, 15.4 GB RAM, CPU only): `qwen2.5:3b` gives first token ~0.12 s warm and ~15 tok/s; live drill turns 0.24–2.3 s to first token.
+  - Ollama serves one request at a time. A background LLM analyzer queued in front of the caller's reply pushed first-token time to 1.3–15.7 s, so the analyzer is heuristic only.
+  - The 3B judge took 81 s, quoted the wrong evidence and invented a "checked for hazards" claim; the rule-based judge was correct. So the judge is heuristic with Ollama.
+  - Threads: ~15 tok/s at 4, 8, 12 and 14 threads alike. Generation is limited by memory bandwidth, not cores, so `OLLAMA_NUM_THREAD` stays 0 (Ollama's default).
+  - `localhost` on Windows tries IPv6 first and added ~2 s per request; the default URL is `127.0.0.1`.
+- **Limits:** quality of a 3B caller is weaker (repeats phrases, sometimes volunteers hidden facts). A local model also needs this laptop running for judges until Feb 16. The hosted Claude backend remains the target for the submission.
