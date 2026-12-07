@@ -22,14 +22,19 @@ from pathlib import Path
 
 from app.config import get_settings
 from app.engine.character import build_system_prompt, build_turn
-from app.engine.llm import AnthropicLLM, LLMError
+from app.engine.factory import make_llm
+from app.engine.llm import LLMClient, LLMError
 from app.engine.scenario import ScenarioLibrary
 from app.engine.state import SimulationState, TurnDelta
 
-DEFAULT_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
+DEFAULT_MODELS = {
+    "anthropic": ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
+    "gemini": ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen"],
+    "ollama": ["qwen2.5:3b"],
+}
 
 
-async def one_run(llm: AnthropicLLM, model: str, effort: str, system: str, messages: list[dict]) -> dict:
+async def one_run(llm: LLMClient, model: str, effort: str, system: str, messages: list[dict]) -> dict:
     start = time.perf_counter()
     ttft = None
     text = []
@@ -46,8 +51,9 @@ def pct(values: list[float], q: float) -> float:
     return s[min(len(s) - 1, round(q * (len(s) - 1)))]
 
 
-async def main_async(models: list[str], runs: int, effort: str, scenario_id: str) -> None:
-    settings = get_settings()
+async def main_async(backend: str, models: list[str] | None, runs: int, effort: str, scenario_id: str) -> None:
+    settings = get_settings().model_copy(update={"llm_backend": backend, "llm_timeout_seconds": 30})
+    models = models or DEFAULT_MODELS[backend]
     scenario = ScenarioLibrary.load_dir(settings.scenarios_dir).get(scenario_id)
     system = build_system_prompt(scenario, audio_tags=False)
     state = SimulationState.start(scenario)
@@ -57,7 +63,7 @@ async def main_async(models: list[str], runs: int, effort: str, scenario_id: str
         {"role": "assistant", "content": scenario.opening_line},
         {"role": "user", "content": build_turn(state, 8.0, "Okay, I'm here with you. Where exactly are you right now?", [])},
     ]
-    llm = AnthropicLLM(timeout_seconds=30)
+    llm = make_llm(settings)
     results: dict[str, dict] = {}
     for model in models:
         samples = []
@@ -83,19 +89,22 @@ async def main_async(models: list[str], runs: int, effort: str, scenario_id: str
     out = Path("data/bench")
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"ttft-{time.strftime('%Y%m%d-%H%M%S')}.json"
-    path.write_text(json.dumps({"scenario": scenario_id, "results": results}, indent=2), encoding="utf-8")
+    path.write_text(json.dumps({"backend": backend, "scenario": scenario_id, "results": results}, indent=2),
+                    encoding="utf-8")
     print(f"\nSaved {path}")
 
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--models", nargs="+", default=DEFAULT_MODELS)
+    p.add_argument("--backend", choices=["anthropic", "gemini", "ollama"], default=get_settings().llm_backend
+                   if get_settings().llm_backend != "offline" else "anthropic")
+    p.add_argument("--models", nargs="+", default=None, help="default: three models of the backend")
     p.add_argument("--runs", type=int, default=10)
-    p.add_argument("--effort", default="low")
+    p.add_argument("--effort", default="low", help="Anthropic only")
     p.add_argument("--scenario", default="flood_parent")
     args = p.parse_args()
-    asyncio.run(main_async(args.models, args.runs, args.effort, args.scenario))
+    asyncio.run(main_async(args.backend, args.models, args.runs, args.effort, args.scenario))
 
 
 if __name__ == "__main__":
