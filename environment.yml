@@ -16,8 +16,9 @@ dependencies:
       - pydantic==2.14.4
       - pydantic-settings==2.16.4
       - python-multipart==0.0.34
+      - httpx==0.29.0          # Ollama backend (local models), added 2026-12-07
+      - google-genai==3.7.0    # Gemini backend (optional), added 2026-12-07
       # Development and tests
       - pytest==9.2.0
       - pytest-asyncio==1.5.0
-      - httpx==0.29.0
       - websockets==17.4
