@@ -69,6 +69,11 @@ python -m scripts.sim_cli --scenario flood_parent --offline
 # Practise in the terminal with real Claude (billed)
 ant auth login              # or set ANTHROPIC_API_KEY in .env
 python -m scripts.sim_cli --scenario whisper_intruder
+
+# Or with a free local model (no key): install Ollama, then
+ollama pull qwen2.5:3b      # and set LLM_BACKEND=ollama in .env
+python -m scripts.check_llm --backend ollama     # one test reply, prints latency
+python -m scripts.sim_cli --scenario flood_parent
 ```
 
 ## Running the phone line
@@ -116,7 +121,8 @@ commented list. The most important ones:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `LLM_BACKEND` | `anthropic` | `offline` uses a free scripted caller (tests, protocol checks) |
+| `LLM_BACKEND` | `anthropic` | `ollama` = free local model (qwen2.5:3b; analyzer and judge switch to rule-based); `gemini` = Google Gemini; `offline` = scripted caller (tests, protocol checks) |
+| `EVALUATOR_MODE` | `llm` | `heuristic` = rule-based judge only, no LLM call after the call |
 | `CHARACTER_MODEL` / `CHARACTER_EFFORT` | `claude-opus-5-5` / `low` | Model for the live caller voice; choose after the TTFT benchmark |
 | `ANALYZER_MODE` | `hybrid` | `heuristic` = regex only; `hybrid` = plus background LLM corrections |
 | `EVALUATOR_MODEL` | `claude-opus-5-5` | Model for the after-call judge |
