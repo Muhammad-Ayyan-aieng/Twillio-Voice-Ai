@@ -17,6 +17,11 @@ time is a fake clock, the database is in-memory SQLite.
 | 2026-12-06 | Full suite, 57 tests, Python 3.12 (conda env `dispatch-drill`), Windows 11 | **57 passed**, three consecutive runs, no flakes |
 | 2026-12-06 | `scripts/sim_cli.py --offline` with piped input (flood scenario) | Ran end to end: state changes, facts unlocked, heuristic debrief printed. Found and fixed a false positive (instructions mentioning "kids" counted as asking about people) |
 | 2026-12-06 | Real uvicorn server (`LLM_BACKEND=offline`, port 8765) + `scripts/fake_twilio_client.py` over a real WebSocket | `/health` 200; signed setup accepted; two prompts streamed back with `last` flags; interrupt handled; `*` produced `end` with `reason=trainee_ended`; server closed the socket; debrief stored (heuristic, score 29) |
+| 2026-12-07 | Full suite, 65 tests (adds `test_backends.py`, `test_llm_config.py`) | **65 passed** |
+| 2026-12-07 | `scripts/bench_threads.py`, Ollama `qwen2.5:3b`, CPU only (Core Ultra 5 225H, 14 cores) | First token ~0.12 s warm; ~15 tok/s at 4, 8, 12 and 14 threads (no gain from more threads); cold load ~4.6 s; `localhost` instead of `127.0.0.1` added ~2 s |
+| 2026-12-07 | `scripts/sim_cli.py`, flood scenario, Ollama `qwen2.5:3b`, heuristic analyzer | First token 0.24–2.3 s per turn (grows with context); facts unlocked by questions; distress fell 7 → 2. Quality issues: repeated phrases, kids' location volunteered before asked |
+| 2026-12-07 | Same, with the LLM analyzer (hybrid) | First token 1.3–15.7 s: analyzer requests queue in front of the reply on one local Ollama. Rejected |
+| 2026-12-07 | AI judge on a fixed transcript, Ollama `qwen2.5:3b` | 81 s, score 82; wrong evidence quote for location, scene safety marked not applicable, 3 passes downgraded for missing quotes. Rule-based judge now used with Ollama |
 
 ## What the tests cover
 
@@ -27,6 +32,8 @@ time is a fake clock, the database is in-memory SQLite.
 | `test_character.py` | 8 | Audio-tag filter across chunk boundaries, allowed tags, unclosed brackets; fixed lines; stable (cacheable) system prompt; director note content; trainee cannot forge a director note; silent turns; thinking settings per model |
 | `test_session.py` | 12 | Streaming with `last` flag and latency recording; partial prompts; barge-in mid-stream keeps only heard words; barge-in after streaming truncates history; strict role alternation under overlapping prompts; unprompted speech on timeline events; silence nudges then hang-up; time limit; ending by phrase or `*`; LLM failure fallback line; hybrid analyzer called; final record |
 | `test_evaluator.py` | 8 | Metrics; help promised before location flagged; tolerant quote matching; weighted score; heuristic judge; unverified pass downgraded; missing items fall back; LLM failure falls back |
+| `test_backends.py` | 6 | Per-backend defaults (Ollama forces heuristic analyzer and judge, 127.0.0.1); Gemini model swap; factory picks the right client; Ollama NDJSON streaming and JSON replies against a mocked server; truncated JSON raises |
+| `test_llm_config.py` | 2 | Anthropic key from settings reaches the SDK; key is read from `.env` and never appears in repr |
 | `test_api.py` | 10 | Health; landing page; menu with disclaimer; ConversationRelay TwiML (wss URL, token, action); invalid digit; Twilio signature enforcement (403 without, 200 with a real signature); daily limit; closing message; forged relay token rejected; full call over the WebSocket to a stored debrief page, with no full phone number in the database |
 
 ## Not tested yet (needs Twilio, a phone, or API spend)
