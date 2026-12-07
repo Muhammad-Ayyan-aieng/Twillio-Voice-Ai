@@ -45,4 +45,27 @@ Newest first. Each entry: what was done, what was verified, what is open.
 - Week-1 tests T1–T7 (need the upgraded Twilio account, a number and a tunnel).
 - Choose the character model after T2.
 - Review the checklist against a published call-processing standard (D-009).
-- Not yet committed to git: waiting for approval of the commit workflow.
+- ~~Not yet committed to git~~: committed as v0.1.0 (50 small commits) and pushed on 2026-12-06.
+
+## 2026-12-07: Day 2, other LLM backends
+
+**Done**
+- Anthropic key is now read from `.env` and passed to the SDK explicitly (the SDK only reads the process environment).
+- Added backends: Gemini (`google-genai`), Ollama (native `/api/chat` over httpx) and a scripted offline LLM, chosen by `LLM_BACKEND` through `app/engine/factory.py`.
+- New scripts: `check_llm.py` (one streamed and one JSON reply), `bench_threads.py` (Ollama thread benchmark); `bench_ttft.py` and `sim_cli.py` take any backend.
+- `EVALUATOR_MODE` setting (`llm` or `heuristic`).
+- Tests: 65 passing (new: backend selection, Ollama streaming and JSON parsing with a mocked server, API key handling).
+
+**Problems and fixes**
+- Gemini: 403, free tier not available for the project without billing. Left in the code, not used.
+- `qwen3:4b`: reasoning leaked into speech; switched to `qwen2.5:3b`.
+- `localhost` added ~2 s per request on Windows; now `127.0.0.1`.
+- Hybrid analyzer on Ollama queued in front of the caller (first token up to 15.7 s); forced heuristic.
+- 3B judge timed out at 60 s, then took 81 s with poor evidence; forced the rule-based judge for Ollama.
+- A Gemini key was pasted into `.env.example` (tracked); moved to `.env` before any commit.
+
+**Measured** (details in D-015 and TESTING.md): first token 0.24–2.3 s per live turn; ~15 tok/s regardless of thread count (4–14).
+
+**Open**
+- Quality of the 3B caller: repetition and volunteering hidden facts. Try a shorter director note and stronger rules, or a larger model if latency allows.
+- Twilio upgrade (promo code pending), then week-1 tests T1–T7.
