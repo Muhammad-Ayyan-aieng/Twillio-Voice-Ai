@@ -18,7 +18,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from . import __version__, twiml
 from .config import Settings, get_settings
 from .engine.character import spoken_text
-from .engine.llm import AnthropicLLM, LLMClient, OfflineLLM
+from .engine.factory import make_llm
+from .engine.llm import LLMClient
 from .engine.scenario import Scenario, ScenarioLibrary
 from .evaluation.evaluator import Evaluator
 from .notify import debrief_sms_text, send_sms
@@ -45,14 +46,14 @@ def create_app(
     llm: LLMClient | None = None,
     storage: Storage | None = None,
 ) -> FastAPI:
-    settings = settings or get_settings()
+    settings = (settings or get_settings()).for_backend()
     logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     library = ScenarioLibrary.load_dir(settings.scenarios_dir)
     if llm is None:
-        llm = OfflineLLM() if settings.llm_backend == "offline" else \
-            AnthropicLLM(timeout_seconds=settings.llm_timeout_seconds)
+        llm = make_llm(settings)
     storage = storage or Storage(settings.database_path)
-    evaluator = Evaluator(llm, settings.evaluator_model, settings.evaluator_effort)
+    evaluator = Evaluator(llm if settings.evaluator_mode == "llm" else None,
+                          settings.evaluator_model, settings.evaluator_effort)
 
     app = FastAPI(title="Dispatch Drill", version=__version__)
     app.state.settings = settings
