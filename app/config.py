@@ -82,17 +82,22 @@ class Settings(BaseSettings):
     # 127.0.0.1, not "localhost": on Windows "localhost" tries IPv6 first and added a
     # measured ~2 s to every request (2026-12-07, scripts/bench_threads.py).
     ollama_base_url: str = "http://127.0.0.1:11434"
-    # qwen2.5:3b: no thinking mode, first token ~0.12 s, ~15 tok/s on this laptop's CPU.
+    # qwen2.5:1.5b (Apache-2.0), chosen by scripts/eval_caller.py on 2026-12-08: same leak
+    # rate as qwen2.5:3b (0 real leaks in 116 replies each), fewer repeats, first token
+    # 0.85 s vs 1.45 s (median). The 3B is under a research-only licence.
     # qwen3:4b was rejected: it always reasons, and with think=false the reasoning leaks
     # into the spoken reply (~12 s per answer).
-    ollama_character_model: str = "qwen2.5:3b"
-    ollama_analyzer_model: str = "qwen2.5:3b"
-    ollama_evaluator_model: str = "qwen2.5:3b"
+    ollama_character_model: str = "qwen2.5:1.5b"
+    ollama_analyzer_model: str = "qwen2.5:1.5b"
+    ollama_evaluator_model: str = "qwen2.5:1.5b"
     ollama_think: bool = False
     # 0 = Ollama's default. Measured: generation ~15 tok/s at 4, 8, 12 and 14 threads alike
     # (memory-bandwidth bound), so more threads do not help on this CPU.
     ollama_num_thread: int = Field(default=0, ge=0)
     ollama_keep_alive: str = "30m"  # keep the model in RAM between calls (avoids reload delay)
+    # Hard cap on one spoken reply (35 words is ~50 tokens). qwen2.5:1.5b sometimes looped
+    # ("I... I... I...") until the 1024-token limit: ~500 words on a live call (2026-12-07).
+    ollama_character_max_tokens: int = Field(default=120, ge=32)
 
     def for_backend(self) -> "Settings":
         """Copy whose model fields match the selected backend, so the rest of the app can
@@ -102,6 +107,7 @@ class Settings(BaseSettings):
                 "character_model": self.ollama_character_model,
                 "analyzer_model": self.ollama_analyzer_model,
                 "evaluator_model": self.ollama_evaluator_model,
+                "character_max_tokens": self.ollama_character_max_tokens,
                 # A local Ollama serves one request at a time: a background LLM analyzer
                 # queued in front of the caller's reply pushed first-token time from
                 # 0.3-2.3 s to 1.3-15.7 s (measured 2026-12-07). Heuristic only.
