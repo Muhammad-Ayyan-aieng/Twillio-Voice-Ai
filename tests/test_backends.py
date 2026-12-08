@@ -13,10 +13,11 @@ from app.engine.ollama_llm import OllamaLLM
 
 def test_ollama_defaults_from_measurements(settings: Settings) -> None:
     s = settings.model_copy(update={"llm_backend": "ollama", "analyzer_mode": "hybrid"}).for_backend()
-    assert s.character_model == "qwen2.5:3b"
+    assert s.character_model == "qwen2.5:1.5b"
     assert s.analyzer_mode == "heuristic"  # no LLM analyzer competing with the voice
     assert s.evaluator_mode == "heuristic"  # 3B judge was unreliable
     assert "127.0.0.1" in s.ollama_base_url  # "localhost" cost ~2 s on Windows
+    assert s.character_max_tokens <= 150  # small models can loop until the limit
 
 
 def test_gemini_models_swapped_in(settings: Settings) -> None:
