@@ -30,7 +30,7 @@ from app.engine.state import SimulationState, TurnDelta
 DEFAULT_MODELS = {
     "anthropic": ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
     "gemini": ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen"],
-    "ollama": ["qwen2.5:3b"],
+    "ollama": ["qwen2.5:1.5b", "qwen2.5:3b"],
 }
 
 
