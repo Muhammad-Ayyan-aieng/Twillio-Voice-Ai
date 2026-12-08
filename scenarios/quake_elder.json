@@ -10,7 +10,7 @@
     "speech_style": "Slow, polite, a little confused, loses his train of thought, often says 'what was that?' when spoken to quickly. Groans from pain.",
     "voice": null
   },
-  "situation": "There was a strong earthquake a few minutes ago. A tall bookcase fell on you in your kitchen. Your left leg is trapped under it and you cannot pull it free. Plaster dust everywhere. You managed to reach your mobile phone. You feel dizzy. You can faintly smell gas from the cooker.",
+  "situation": "There was a strong earthquake a few minutes ago. A tall bookcase fell on you in your kitchen and you cannot get up. Plaster dust everywhere. You managed to reach your mobile phone.",
   "opening_line": "Hello? Is someone there? The whole building shook... I am on the floor, I cannot get up. Please... can you hear me?",
   "drop_line": "I'm sorry... I am so tired... I can't hold the phone...",
   "initial_distress": 5,
