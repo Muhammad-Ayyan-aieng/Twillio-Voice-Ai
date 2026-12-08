@@ -1,6 +1,6 @@
 """How many CPU threads should Ollama use? Measures prompt speed and generation speed.
 
-    python -m scripts.bench_threads --model qwen2.5:3b --threads 4 8 12 14 --runs 3
+    python -m scripts.bench_threads --model qwen2.5:1.5b --threads 4 8 12 14 --runs 3
 
 Uses the real character prompt (flood scenario). Reads Ollama's own timings:
 - prompt_eval: time to read the prompt (dominates time-to-first-token on CPU),
@@ -69,7 +69,7 @@ def one_run(base: str, model: str, threads: int, msgs: list[dict]) -> dict:
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--model", default="qwen2.5:3b")
+    p.add_argument("--model", default="qwen2.5:1.5b")
     p.add_argument("--threads", type=int, nargs="+", default=[4, 8, 12, 14])
     p.add_argument("--runs", type=int, default=3)
     p.add_argument("--scenario", default="flood_parent")
