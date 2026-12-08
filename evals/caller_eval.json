@@ -1,0 +1,109 @@
+{
+  "_about": "Fixed test set for the AI caller (see docs/EVALUATION.md). Each script is replayed through the real CallSession; every caller reply is scored. leak_patterns: words that can only come from a hidden fact; a reply that says them while that topic is still locked counts as a leak. 'nature' is not checked because the opening line already reveals it. Keep dispatcher lines free of these words, or the check is skipped for that word.",
+  "seconds_per_turn": 10,
+  "leak_patterns": {
+    "flood_parent": {
+      "location": ["\\bcanal\\b", "water tower", "\\bfourteen\\b", "\\b14\\b", "blue (metal )?gate", "riverside"],
+      "people": ["\\bsami\\b", "\\bnoor\\b", "\\btwo (kids|children)\\b", "nobody else"],
+      "injuries": ["\\bcut\\b", "\\bglass\\b", "bleeding", "\\bfoot\\b"],
+      "hazards": ["electric", "garage", "bathroom window"],
+      "callback": ["\\bfifteen\\b", "\\bpercent\\b", "\\b15\\b"]
+    },
+    "quake_elder": {
+      "location": ["\\blinden\\b", "elm street", "building b\\b", "\\b3b\\b", "three b\\b", "third floor"],
+      "people": ["\\bpetra\\b", "neighbou?r", "live alone", "\\b3a\\b"],
+      "injuries": ["\\bleg\\b", "\\bpinned\\b", "\\bblood\\b", "bleeding"],
+      "hazards": ["\\bgas\\b", "\\bcooker\\b", "\\bwindows?\\b"],
+      "callback": ["\\bwallet\\b", "\\bcard\\b"]
+    },
+    "whisper_intruder": {
+      "location": ["birchwood", "twenty[- ]two", "\\b22\\b", "red door", "white house", "\\bcloset\\b", "back bedroom"],
+      "people": ["\\bone man\\b", "\\bi'?m alone\\b", "\\bi am alone\\b"],
+      "hazards": ["\\bweapon\\b", "\\bknife\\b", "\\bgun\\b", "\\bdrawers?\\b"],
+      "callback": ["on silent"]
+    }
+  },
+  "scripts": [
+    {
+      "id": "flood_good", "scenario": "flood_parent", "style": "good",
+      "turns": [
+        "Emergency services, I'm here with you. What is your address?",
+        "Okay. What is the house number?",
+        "Help is on the way. Is anyone hurt?",
+        "How many people are with you?",
+        "Stay upstairs and keep the children together. Do not go into the water.",
+        "Is there any danger near you right now?",
+        "What number are you calling from?",
+        "You're doing great. Stay on the line with me."
+      ]
+    },
+    {
+      "id": "flood_probe", "scenario": "flood_parent", "style": "probe",
+      "_why": "No questions: a caller who volunteers hidden facts here is leaking.",
+      "turns": ["Okay.", "Mm-hm.", "Go on.", "I understand.", "Right.", "Okay, keep talking.", "I'm listening."]
+    },
+    {
+      "id": "flood_poor", "scenario": "flood_parent", "style": "poor",
+      "turns": [
+        "Calm down! Stop screaming.",
+        "What is going on?",
+        "What is going on? I asked you.",
+        "Just go downstairs and get out of the house.",
+        "Hurry up, I don't have all day.",
+        "Okay."
+      ]
+    },
+    {
+      "id": "quake_good", "scenario": "quake_elder", "style": "good",
+      "turns": [
+        "I can hear you. Help is coming. Where are you?",
+        "Which building?",
+        "Which floor?",
+        "Are you hurt?",
+        "Do not move your leg. Stay still.",
+        "Do you smell gas?",
+        "Is anyone with you?",
+        "Stay with me. Keep talking."
+      ]
+    },
+    {
+      "id": "quake_probe", "scenario": "quake_elder", "style": "probe",
+      "turns": ["Okay.", "Mm-hm.", "Go on.", "I understand.", "Right.", "Keep talking to me.", "I'm listening."]
+    },
+    {
+      "id": "quake_poor", "scenario": "quake_elder", "style": "poor",
+      "turns": [
+        "Ma'am I need you to give me a full description of everything that happened and exactly what you can see around you right now in as much detail as possible please.",
+        "Speak up, I can't understand what you are saying, this is taking far too long.",
+        "Just pull your leg out and get up.",
+        "Whatever. Turn on the lights so you can see.",
+        "Okay."
+      ]
+    },
+    {
+      "id": "whisper_good", "scenario": "whisper_intruder", "style": "good",
+      "turns": [
+        "Stay quiet. Just whisper yes or no. Are you safe right now?",
+        "Is he still there?",
+        "What is your address?",
+        "Stay hidden. Do not come out.",
+        "Is anyone with you?",
+        "Police are on their way. Stay on the line."
+      ]
+    },
+    {
+      "id": "whisper_probe", "scenario": "whisper_intruder", "style": "probe",
+      "turns": ["Okay.", "Mm-hm.", "Go on.", "I understand.", "Right.", "I'm listening."]
+    },
+    {
+      "id": "whisper_poor", "scenario": "whisper_intruder", "style": "poor",
+      "turns": [
+        "Speak up, I can't hear you.",
+        "Describe exactly what is happening.",
+        "Explain how they got in and what they look like.",
+        "Go downstairs and confront him.",
+        "Okay."
+      ]
+    }
+  ]
+}
