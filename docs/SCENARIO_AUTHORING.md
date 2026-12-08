@@ -13,7 +13,7 @@ Try a new scenario in the terminal first: `python -m scripts.sim_cli --scenario 
 | `title` | text | Spoken in the menu ("Press 1 for ...") and shown on pages |
 | `summary` | text | One sentence for the landing page and the judge |
 | `persona` | object | `name`, `age`, `description`, `speech_style`, optional `voice` (ConversationRelay voice id; `null` = default) |
-| `situation` | text | Hidden truth for the character, written in the second person ("You are ...") |
+| `situation` | text | What the caller knows from the first second, written in the second person ("You are ..."). Only what the opening line already shows. **Every detail the trainee must ask for (address, injuries, hazards, who is there, phone) goes in `facts`, never here**: the model sees the situation on every turn and small models leak it (17% of replies in the first evaluation, docs/EVALUATION.md). A test checks this against `evals/caller_eval.json`. |
 | `opening_line` | text | First words, spoken by Twilio as `welcomeGreeting` |
 | `drop_line` | text | Last words if the caller hangs up (maximum distress or long silence) |
 | `initial_distress` | 0–10 | Starting distress |
