@@ -10,7 +10,7 @@
     "speech_style": "Fast, breathless, repeats herself when scared, calls the dispatcher 'please, please'. Calms down quickly when given clear steps.",
     "voice": null
   },
-  "situation": "Heavy rain for two days. The river burst its banks an hour ago. You are on the upper floor of your two-storey house with your two children. Water has filled the ground floor and is climbing the stairs. The front door is under water. There is a small window to a flat garage roof next to the upstairs bathroom. Your phone battery is low.",
+  "situation": "Heavy rain for two days. The river burst its banks an hour ago. You are on the upper floor of your house with your children. Water has filled the ground floor and is climbing the stairs. The front door is under water.",
   "opening_line": "Hello? Hello! Please, the water is coming into the house, it's everywhere, I have my kids here, please help us!",
   "drop_line": "I can't, I can't do this, the water is... hello? Hello?",
   "initial_distress": 7,
