@@ -10,7 +10,7 @@
     "speech_style": "Only whispers, a few words at a time, long pauses, sometimes just 'yes' or 'no'.",
     "voice": null
   },
-  "situation": "You woke up to glass breaking downstairs. Someone is in the house. You are hiding in the closet of your upstairs bedroom with the door closed. You can hear someone opening drawers downstairs. You think it is one man. You live alone. Your phone is on silent.",
+  "situation": "You woke up to glass breaking downstairs. Someone is in the house. You are hiding upstairs with the door closed.",
   "opening_line": "Please... someone's in my house... I'm hiding... I can't talk loud...",
   "drop_line": "He's here... he's in the room...",
   "initial_distress": 6,
