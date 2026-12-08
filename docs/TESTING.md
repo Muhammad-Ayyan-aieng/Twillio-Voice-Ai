@@ -22,6 +22,8 @@ time is a fake clock, the database is in-memory SQLite.
 | 2026-12-07 | `scripts/sim_cli.py`, flood scenario, Ollama `qwen2.5:3b`, heuristic analyzer | First token 0.24–2.3 s per turn (grows with context); facts unlocked by questions; distress fell 7 → 2. Quality issues: repeated phrases, kids' location volunteered before asked |
 | 2026-12-07 | Same, with the LLM analyzer (hybrid) | First token 1.3–15.7 s: analyzer requests queue in front of the reply on one local Ollama. Rejected |
 | 2026-12-07 | AI judge on a fixed transcript, Ollama `qwen2.5:3b` | 81 s, score 82; wrong evidence quote for location, scene safety marked not applicable, 3 passes downgraded for missing quotes. Rule-based judge now used with Ollama |
+| 2026-12-08 | Full suite, 71 tests (adds `test_eval_caller.py`) | **71 passed** |
+| 2026-12-08 | `scripts/eval_caller.py`, 9 scripts × 2 runs, qwen2.5:1.5b and 3b, before and after prompt v2 | Leaks 12–16% → 0 on both; 1.5B first token 0.85 s, full reply 1.7 s (median). Full table in docs/EVALUATION.md |
 
 ## What the tests cover
 
