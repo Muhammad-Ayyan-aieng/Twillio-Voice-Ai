@@ -75,3 +75,8 @@ Each entry: the decision, why, the alternatives considered, and what would make 
   - Threads: ~15 tok/s at 4, 8, 12 and 14 threads alike. Generation is limited by memory bandwidth, not cores, so `OLLAMA_NUM_THREAD` stays 0 (Ollama's default).
   - `localhost` on Windows tries IPv6 first and added ~2 s per request; the default URL is `127.0.0.1`.
 - **Limits:** quality of a 3B caller is weaker (repeats phrases, sometimes volunteers hidden facts). A local model also needs this laptop running for judges until Feb 16. The hosted Claude backend remains the target for the submission.
+
+## D-016 Hidden details only in facts; qwen2.5:1.5b as the local default (2026-12-08)
+- **Decision:** A scenario's `situation` holds only what the opening line shows; every askable detail lives in `facts` (enforced by a test). Local default model `qwen2.5:1.5b`, with spoken replies capped at 120 tokens.
+- **Why:** The new caller test set (`scripts/eval_caller.py`, docs/EVALUATION.md) showed 12–16% of replies leaking hidden facts, caused by details in the situation text. After the fix: 0 leaks on both 1.5B and 3B. The 1.5B is about twice as fast (first token 0.85 s, full reply 1.7 s median), repeats less, and is Apache-2.0. The cap stops the rare 1.5B loops (~500 words).
+- **Consequence for fine-tuning:** the main failure was fixed by the prompt; training must beat the v2 numbers on a larger test set before it is worth deploying.
