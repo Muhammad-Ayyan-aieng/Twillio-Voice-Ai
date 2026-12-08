@@ -69,3 +69,16 @@ Newest first. Each entry: what was done, what was verified, what is open.
 **Open**
 - Quality of the 3B caller: repetition and volunteering hidden facts. Try a shorter director note and stronger rules, or a larger model if latency allows.
 - Twilio upgrade (promo code pending), then week-1 tests T1–T7.
+
+## 2026-12-08: Day 3, caller evaluation
+
+**Done**
+- Caller test set (`evals/caller_eval.json`, 9 scripts) and runner (`scripts/eval_caller.py`): leaks of hidden facts, repeats, length, format, latency. Method and results in docs/EVALUATION.md.
+- Baseline: 12–16% of replies leaked hidden facts. Cause: hidden details in each scenario's `situation` text. Moved them to `facts` only (prompt v2) and added a test that guards it. Leaks now 0 on both models.
+- qwen2.5:1.5b looped up to ~500 words in rare replies: replies capped at 120 tokens for Ollama.
+- Local default switched to qwen2.5:1.5b (D-016): same leaks, fewer repeats, about twice as fast, Apache-2.0.
+- Tests: 71 passing.
+
+**Open**
+- Repeats (15%) are the next target; grow the test set (more scripts, invented-detail check) before any fine-tuning.
+- Twilio credit: Devpost identity verification (Didit) pending on his side.
