@@ -24,6 +24,10 @@ table{width:100%;border-collapse:collapse}td{padding:10px 8px;border-top:1px sol
 blockquote{margin:6px 0 0;padding-left:10px;border-left:3px solid var(--line);color:var(--muted)}
 .t{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}.who{font-weight:600;white-space:nowrap}
 .note{font-size:13px;color:var(--muted)}svg text{fill:var(--muted);font-size:11px}
+form.lookup{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}form.lookup label{display:flex;flex-direction:column;font-size:13px;color:var(--muted)}
+form.lookup input{font:inherit;font-size:20px;letter-spacing:.12em;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);width:9em}
+form.lookup button{font:inherit;padding:10px 18px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
+.msg{margin:0 0 12px;font-weight:600}
 """
 
 
@@ -48,7 +52,27 @@ def landing_page(library: ScenarioLibrary, phone_number: str) -> str:
 and take a call from an AI caller in crisis who reacts to how you handle it. You get a scored debrief afterwards.</p>
 <div class='card'><div class='muted'>Call</div><div class='score' style='font-size:32px'>{number}</div>
 <p class='note'>Training simulation only. Not an emergency line. In a real emergency, call your local emergency number.</p></div>
-<h2>Scenarios</h2>{items}""")
+<h2>Scenarios</h2>{items}
+<h2>Already called? Find your debrief</h2>{_lookup_card()}""")
+
+
+def _lookup_card(message: str = "", code: str = "", last4: str = "") -> str:
+    msg = f"<p class='msg'>{escape(message)}</p>" if message else ""
+    return f"""<div class='card'>{msg}
+<form class='lookup' method='post' action='/debrief'>
+<label>Debrief code (heard at the end of the call)<input name='code' inputmode='numeric' pattern='[0-9]{{6}}'
+ maxlength='6' required autocomplete='off' value='{escape(code)}'></label>
+<label>Last 4 digits of your phone<input name='last4' inputmode='numeric' pattern='[0-9]{{4}}'
+ maxlength='4' required autocomplete='off' value='{escape(last4)}'></label>
+<button type='submit'>Show debrief</button></form></div>"""
+
+
+def lookup_page(message: str = "", code: str = "", last4: str = "") -> str:
+    return _page("Find your debrief", f"""
+<p class='muted'><a href='/'>Dispatch Drill</a></p>
+<h1>Find your debrief</h1>
+<p class='muted'>Enter the 6-digit code you heard at the end of your call and the last four digits of the
+phone number you called from.</p>{_lookup_card(message, code, last4)}""")
 
 
 def _distress_svg(history: list[dict[str, Any]], duration: float) -> str:
