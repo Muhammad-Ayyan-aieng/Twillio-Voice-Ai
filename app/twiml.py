@@ -76,8 +76,24 @@ END_MESSAGES = {
 }
 
 
-def call_ended(reason: str, sms: bool) -> str:
+def spell_digits(code: str) -> str:
+    """'472913' -> '4, 7, 2, 9, 1, 3' so text-to-speech reads single digits with pauses."""
+    return ", ".join(code)
+
+
+def call_ended(reason: str, sms: bool, code: str | None = None) -> str:
     lead = END_MESSAGES.get(reason, "")
-    tail = "Your scored debrief will arrive by text message shortly." if sms else \
-        "Your scored debrief is ready on the Dispatch Drill website."
-    return _doc(f"<Say>{escape(lead + 'Simulation complete. ' + tail + ' Goodbye.')}</Say><Hangup/>")
+    parts = [lead + "Simulation complete."]
+    if sms:
+        parts.append("Your scored debrief will arrive by text message shortly.")
+    if code:
+        digits = spell_digits(code)
+        parts.append(
+            f"Your debrief code is {digits}. Again, your code is {digits}. "
+            "To see your scored debrief, open the Dispatch Drill website and enter this code "
+            "with the last four digits of the phone number you called from."
+        )
+    elif not sms:
+        parts.append("Your scored debrief is ready on the Dispatch Drill website.")
+    parts.append("Goodbye.")
+    return _doc(f"<Say>{escape(' '.join(parts))}</Say><Hangup/>")
