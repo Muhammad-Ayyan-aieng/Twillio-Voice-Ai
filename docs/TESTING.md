@@ -24,6 +24,8 @@ time is a fake clock, the database is in-memory SQLite.
 | 2026-12-07 | AI judge on a fixed transcript, Ollama `qwen2.5:3b` | 81 s, score 82; wrong evidence quote for location, scene safety marked not applicable, 3 passes downgraded for missing quotes. Rule-based judge now used with Ollama |
 | 2026-12-08 | Full suite, 71 tests (adds `test_eval_caller.py`) | **71 passed** |
 | 2026-12-08 | `scripts/eval_caller.py`, 9 scripts × 2 runs, qwen2.5:1.5b and 3b, before and after prompt v2 | Leaks 12–16% → 0 on both; 1.5B first token 0.85 s, full reply 1.7 s (median). Full table in docs/EVALUATION.md |
+| 2026-12-19 | Full suite, 82 tests (adds `test_debrief_lookup.py`) | **82 passed** |
+| 2026-12-19 | Twilio REST API with the real account (read-only checks, then one purchase attempt) | Account type Full, active, balance 25.00 USD, no numbers owned. Purchase refused: 401 code 20003, Trust Hub profile not approved |
 
 ## What the tests cover
 
@@ -37,13 +39,15 @@ time is a fake clock, the database is in-memory SQLite.
 | `test_backends.py` | 6 | Per-backend defaults (Ollama forces heuristic analyzer and judge, 127.0.0.1); Gemini model swap; factory picks the right client; Ollama NDJSON streaming and JSON replies against a mocked server; truncated JSON raises |
 | `test_llm_config.py` | 2 | Anthropic key from settings reaches the SDK; key is read from `.env` and never appears in repr |
 | `test_api.py` | 10 | Health; landing page; menu with disclaimer; ConversationRelay TwiML (wss URL, token, action); invalid digit; Twilio signature enforcement (403 without, 200 with a real signature); daily limit; closing message; forged relay token rejected; full call over the WebSocket to a stored debrief page, with no full phone number in the database |
+| `test_debrief_lookup.py` | 11 | Stable unique 6-digit code per call; lookup pending then ready; wrong number; migration of an older database; failure limiter (per client, total, window); closing message speaks the code twice; `/call-ended` speaks the call's code; lookup form on the landing page; redirect to the debrief; malformed input not counted; rate limit returns 429 |
 
 ## Not tested yet (needs Twilio, a phone, or API spend)
 
 - A real phone call through Twilio (week-1 tests T1, T3–T6).
 - Real Claude responses: character quality, latency (T2), LLM analyzer and judge quality.
 - Twilio signature validation behind a real tunnel (URL and proxy details).
-- SMS delivery, especially to non-US numbers.
+- SMS delivery, especially to non-US numbers (SMS is off, see D-017).
+- Whether the debrief code read out by Twilio's voice is clear enough to write down.
 - Long calls, five parallel calls (planned load test, week 5).
 - Real users: whether trainees find the callers believable and the scores fair (playtests, week 6).
 
