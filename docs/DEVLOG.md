@@ -82,3 +82,18 @@ Newest first. Each entry: what was done, what was verified, what is open.
 **Open**
 - Repeats (15%) are the next target; grow the test set (more scripts, invented-detail check) before any fine-tuning.
 - Twilio credit: Devpost identity verification (Didit) pending on his side.
+
+## 2026-12-19: Day 4, Twilio account and debrief without SMS
+
+**Done**
+- Twilio account upgraded: type Full, status active, the $25 hackathon promo credit is on the account (checked through the API).
+- Real Account SID and Auth Token in `.env` (git-ignored). First attempt used an API Key Secret by mistake (401); the Auth Token is under Settings > API keys & tokens in the new Console layout.
+- Number purchase through the API refused: HTTP 401, code 20003, "Primary compliance profile is not approved". Twilio requires an approved Trust Hub Primary Customer Profile (KYC) before any number can be bought. Profile submitted; waiting for approval. Nothing bought, nothing charged.
+- SMS stays off: texting US phones from a local number needs A2P 10DLC registration (fees, days to weeks of review).
+- Without SMS the debrief link was only in the server log. Fixed with a 6-digit debrief code per call, read out twice at the end of the call; the website maps code + last four digits of the caller's number to the debrief (D-017). Failed lookups are rate-limited. Commits v0.2.19 to v0.2.26, pushed.
+- Tests: 82 passing (11 new in `test_debrief_lookup.py`).
+
+**Open**
+- Trust Hub approval, then buy a US local number (voice + SMS), set the voice webhook, first real call, then T1 to T7.
+- Not yet heard on a real call: whether the spoken code is clear enough to write down.
+- Repeats in caller replies (15%).
