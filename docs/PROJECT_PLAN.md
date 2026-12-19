@@ -111,7 +111,9 @@ Stretch: Turkish versions (tr-TR has default voices). Urdu and Arabic are **not 
 ## 10. Risks
 - **Judges never call** (allowed by the rules) → the video carries the score: live call in the first 15 s, debrief shown, a criterion-by-criterion description.
 - **Abuse or cost blow-up on a public number** → maximum call length (about 4 min), per-number rate limit, Twilio usage alerts, a daily LLM spend cap.
-- **Promo code not granted** (first come, first served) → budget about $30–60 of our own money; confirm after T7.
+- **Promo code not granted** (first come, first served) → budget about $30–60 of our own money; confirm after T7. *Status 2026-12-19: granted, $25 on the account.*
+- **Trust Hub profile (KYC) not approved in time** → no number can be bought, so no phone line and no T1–T7. Submitted 2026-12-19; follow up with Twilio support if there is no answer within a few days. Meanwhile, work that needs no number (caller quality, protocol tests with the fake Twilio client).
+- **No SMS** (A2P 10DLC registration not worth it for the hackathon) → debrief code spoken at the end of the call, lookup on the website (D-017).
 - **Copyrighted audio in the video or app** → only CC0 or self-recorded sounds, listed in NOTICE.
 - **Judges call while the server is down** → always-on host, health check, uptime monitor, a fallback TwiML message when `/relay` fails.
 - **Latency makes the panic feel fake** → streaming tokens, short sentences, filler lines are okay in character ("oh god, oh god…").
