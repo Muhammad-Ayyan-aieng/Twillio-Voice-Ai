@@ -8,12 +8,13 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import secrets
 import time
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from . import __version__, twiml
 from .config import Settings, get_settings
@@ -26,15 +27,33 @@ from .notify import debrief_sms_text, send_sms
 from .records import CallRecord
 from .relay import protocol
 from .relay.session import CallSession
-from .security import call_token, hash_number, valid_twilio_signature, verify_call_token
+from .security import FailureLimiter, call_token, hash_number, valid_twilio_signature, verify_call_token
 from .storage import Storage
-from .web import debrief_page, landing_page
+from .web import debrief_page, landing_page, lookup_page
 
 log = logging.getLogger("dispatch_drill")
 
 SETUP_TIMEOUT_SECONDS = 10.0
 TICK_SECONDS = 0.5
 CLOSE_AFTER_END_SECONDS = 6.0
+# Debrief lookup: failed attempts allowed per 15 minutes, per client and over all clients.
+LOOKUP_FAILS_PER_CLIENT = 10
+LOOKUP_FAILS_TOTAL = 300
+LOOKUP_WINDOW_SECONDS = 900.0
+LOOPBACK = {"127.0.0.1", "::1"}
+
+
+def _client_key(request: Request) -> str:
+    """Client address for rate limiting.
+
+    Behind a local tunnel (cloudflared) every request arrives from loopback, so the visitor's
+    address is taken from Cloudflare's header. The header is trusted only from loopback: a
+    remote client cannot use it to pick a fresh identity.
+    """
+    host = request.client.host if request.client else "unknown"
+    if host in LOOPBACK:
+        return request.headers.get("cf-connecting-ip") or host
+    return host
 
 
 def _xml(body: str) -> Response:
@@ -62,6 +81,7 @@ def create_app(
     app.state.active_calls = 0
     app.state.caller_numbers = {}  # CallSid -> full number, in memory only, until the SMS is sent
     app.state.after_call_tasks = set()
+    app.state.lookup_limiter = FailureLimiter(LOOKUP_FAILS_PER_CLIENT, LOOKUP_FAILS_TOTAL, LOOKUP_WINDOW_SECONDS)
 
     # ------------------------------------------------------------ helpers
 
@@ -80,7 +100,8 @@ def create_app(
     def connect(params: dict[str, str], scenario: Scenario) -> Response:
         call_sid = params.get("CallSid", "")
         number = params.get("From", "")
-        storage.register_call(call_sid, scenario.id, hash_number(settings.app_secret, number), number[-4:])
+        last4 = re.sub(r"\D", "", number)[-4:]
+        storage.register_call(call_sid, scenario.id, hash_number(settings.app_secret, number), last4)
         app.state.caller_numbers[call_sid] = number
         token = call_token(settings.app_secret, call_sid, scenario.id)
         welcome = spoken_text(scenario.opening_line, settings.audio_tags_enabled)
@@ -141,7 +162,36 @@ def create_app(
             reason = json.loads(params.get("HandoffData") or "{}").get("reason", "unknown")
         except (json.JSONDecodeError, AttributeError):
             pass
-        return _xml(twiml.call_ended(reason, sms=settings.sms_enabled))
+        code = await asyncio.to_thread(storage.debrief_code, params.get("CallSid", ""))
+        return _xml(twiml.call_ended(reason, sms=settings.sms_enabled, code=code))
+
+    @app.get("/debrief", response_class=HTMLResponse)
+    async def debrief_lookup_form() -> str:
+        return lookup_page()
+
+    @app.post("/debrief", response_model=None)
+    async def debrief_lookup(request: Request) -> Response:
+        form = await request.form()
+        code = str(form.get("code", "")).strip()
+        last4 = str(form.get("last4", "")).strip()
+        if not (re.fullmatch(r"\d{6}", code) and re.fullmatch(r"\d{4}", last4)):
+            return HTMLResponse(lookup_page("Enter the 6-digit code and the last 4 digits of your phone."),
+                                status_code=400)
+        client = _client_key(request)
+        limiter: FailureLimiter = app.state.lookup_limiter
+        if limiter.blocked(client):
+            log.warning("debrief lookup rate-limited for a client")
+            return HTMLResponse(lookup_page("Too many attempts. Please wait 15 minutes and try again."),
+                                status_code=429)
+        found, token = await asyncio.to_thread(storage.find_debrief, code, last4)
+        if not found:
+            limiter.fail(client)
+            return HTMLResponse(lookup_page("No call matches that code and number. Check both and try again."),
+                                status_code=404)
+        if token is None:
+            return HTMLResponse(lookup_page("Your debrief is still being prepared. Try again in a minute.",
+                                            code, last4))
+        return RedirectResponse(f"/debrief/{token}", status_code=303)
 
     @app.get("/debrief/{token}", response_class=HTMLResponse)
     async def debrief(token: str) -> str:
