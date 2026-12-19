@@ -92,7 +92,9 @@ python -m scripts.sim_cli --scenario flood_parent
    ```
 5. **Point the number at the server.** In the Twilio Console, under the phone number's voice
    configuration, set "A call comes in" to **Webhook**, `POST`, `https://<your-url>/voice`.
-6. **Call the number.**
+6. **Call the number.** At the end of the call you hear a 6-digit debrief code. Enter it on the
+   website with the last 4 digits of your phone to see the scored debrief (SMS is off by default:
+   texting US phones needs A2P 10DLC registration, see docs/DECISIONS.md D-017).
 
 Test the WebSocket protocol without a phone (and without API cost):
 
@@ -108,7 +110,9 @@ python -m scripts.fake_twilio_client --scenario quake_elder
 | POST | `/voice` | Twilio voice webhook: disclaimer and scenario menu (signature-checked) |
 | POST | `/voice/select` | Menu choice; returns `<Connect><ConversationRelay>` TwiML |
 | WS | `/relay` | ConversationRelay WebSocket (per-call HMAC token required) |
-| POST | `/call-ended` | `<Connect action>` callback: closing message and hang-up |
+| POST | `/call-ended` | `<Connect action>` callback: closing message with the spoken debrief code, then hang-up |
+| GET | `/debrief` | Debrief lookup form (code heard at the end of the call + last 4 digits of the phone) |
+| POST | `/debrief` | Debrief lookup: redirects to the debrief page (failed attempts are rate-limited) |
 | GET | `/debrief/{token}` | Debrief page (HTML) |
 | GET | `/api/debrief/{token}` | Debrief data (JSON) |
 | GET | `/health` | Health check for uptime monitoring |
