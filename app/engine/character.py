@@ -156,6 +156,38 @@ class AudioTagFilter:
         return rest
 
 
+class LoopGuard:
+    """Stops a streamed reply that has fallen into a loop ("I... I... I... I...").
+
+    Small local models sometimes repeat a fragment until the token cap; on a phone call that
+    is seconds of nonsense. allow() is called with each chunk before it is spoken; it returns
+    False once the same 3-word phrase would occur `limit` times in this reply. The caller then
+    stops streaming, so at most limit - 1 repetitions are heard.
+    """
+
+    _WORD = re.compile(r"[a-z']+")
+
+    def __init__(self, limit: int = 3):
+        self._limit = limit
+        self._text = ""
+        self.tripped = False
+
+    def allow(self, chunk: str) -> bool:
+        if self.tripped:
+            return False
+        text = self._text + chunk
+        words = self._WORD.findall(text.lower())
+        counts: dict[tuple[str, ...], int] = {}
+        for i in range(len(words) - 2):
+            key = (words[i], words[i + 1], words[i + 2])
+            counts[key] = counts.get(key, 0) + 1
+            if counts[key] >= self._limit:
+                self.tripped = True
+                return False
+        self._text = text
+        return True
+
+
 _TAG_RE = re.compile(r"\[[^\]]{0,32}\]")
 
 
