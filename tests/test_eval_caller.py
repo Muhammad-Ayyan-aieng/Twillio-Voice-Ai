@@ -2,7 +2,7 @@
 
 import json
 
-from scripts.eval_caller import ROOT, FORMAT_RE, leaks, repeat_share, run_script, summarize
+from scripts.eval_caller import ROOT, FORMAT_RE, is_echo, is_loop, leaks, repeat_share, run_script, summarize
 
 from app.engine.llm import OfflineLLM
 
@@ -18,6 +18,20 @@ def test_repeat_share() -> None:
     assert repeat_share("please help us now", ["please help us now"]) == 1.0
     assert repeat_share("the water is rising", ["my leg hurts so much"]) == 0.0
     assert repeat_share("ok", ["ok"]) == 0.0  # too short to have 3-word phrases
+
+
+def test_loop_inside_one_reply() -> None:
+    assert is_loop("I... I think I am hurt... I... I... I... I... I...")
+    assert is_loop("I can't... I... I can't... I... I can't... I...")
+    assert not is_loop("Please, please, please help! Go, go, go!")
+    assert not is_loop("The water is on the stairs and my daughter is hurt.")
+
+
+def test_echo_of_short_dispatcher_line() -> None:
+    assert is_echo("Go on... I think I am hurt.", "Go on.")
+    assert is_echo("Mm-hm, okay. Can you help me?", "Mm-hm.")
+    assert not is_echo("Please hurry, the water!", "Go on.")
+    assert not is_echo("Where are you? I am at home.", "Where are you right now exactly?")  # long line: not checked
 
 
 def test_format_check() -> None:
