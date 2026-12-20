@@ -10,6 +10,7 @@ is checked automatically:
   loop      the same 3-word phrase 3 or more times inside one reply ("I... I... I...")
   echo      the reply opens by repeating a short dispatcher line ("Go on." -> "Go on...")
   loop_cut  the session's loop guard stopped the reply (then "loop" cannot fire: it is cut first)
+  invented  a name or a number that appears nowhere in the scenario or in what the dispatcher said
   long      more than 35 words (the prompt's limit; long replies are slow to speak)
   format    brackets, asterisks, lists, or talking about AI / simulation / prompts
   latency   first token and full reply time (real time, this machine)
@@ -44,6 +45,12 @@ MAX_WORDS = 35
 REPEAT_FLAG = 0.5
 LOOP_COUNT = 3  # same trigram this often inside one reply = degenerate loop
 ECHO_MAX_WORDS = 3  # only short dispatcher lines (fillers) are checked for echo
+# Capitalised words that are not names (checked lower-case, after sentence starts are skipped).
+NOT_NAMES = {"i", "i'm", "i've", "i'll", "i'd", "god", "oh", "mr", "mrs", "ms", "dr", "okay", "ok", "please",
+             "hello", "help", "no", "yes", "sir", "ma'am", "police", "ambulance"}
+_SENTENCE = re.compile(r"[^.!?…]+")
+_CAP_WORD = re.compile(r"\b[A-Z][a-z']+\b")
+_NUMBER = re.compile(r"\b\d+[a-zA-Z]?\b")
 FORMAT_RE = re.compile(r"[\[\]*#]|^\s*[-•]\s|\bAI\b|language model|simulation|director|\bprompt\b|"
                        r"as an assistant|dispatcher note", re.MULTILINE)
 _WORD = re.compile(r"[a-z']+")
@@ -86,6 +93,40 @@ def is_echo(reply: str, dispatcher: str) -> bool:
     return 1 <= len(d) <= ECHO_MAX_WORDS and _WORD.findall(reply.lower())[:len(d)] == d
 
 
+def scenario_text(scenario: Any) -> str:
+    """Everything the caller model is allowed to know: persona, situation, lines, facts, events."""
+    p = scenario.persona
+    parts = [scenario.title, scenario.summary, p.name, str(p.age), p.description, p.speech_style, scenario.situation,
+             scenario.opening_line, scenario.drop_line]
+    parts += [f.text for f in scenario.facts] + [e.cue for e in scenario.timeline]
+    return " ".join(parts)
+
+
+def invented(reply: str, known: str) -> list[str]:
+    """Names (capitalised words not starting a sentence) and numbers absent from `known`.
+
+    Limits: misses invented common nouns ("my husband") and numbers said as words; a real
+    word capitalised mid-sentence is a false positive unless listed in NOT_NAMES.
+    """
+    known_low = known.lower()
+    known_words = set(_WORD.findall(known_low))
+    found: list[str] = []
+    for sentence in _SENTENCE.findall(reply):
+        words = _CAP_WORD.findall(sentence)
+        first = re.match(r"\s*[\"'(]?([A-Za-z']+)", sentence)
+        for w in words:
+            if first and w == first.group(1) and sentence.strip().startswith(w):
+                continue  # sentence start
+            low = re.sub(r"'s$", "", w.lower())  # possessive: "Noor's" is Noor
+            if low not in NOT_NAMES and low not in known_words and w not in found:
+                found.append(w)
+    known_numbers = {n.lower() for n in _NUMBER.findall(known)}
+    for n in _NUMBER.findall(reply):
+        if n.lower() not in known_numbers and n not in found:
+            found.append(n)
+    return found
+
+
 def leaks(reply: str, hidden: list[str], patterns: dict[str, list[str]], allowed: str) -> list[str]:
     """Topics whose hidden-fact words appear in the reply. Words found in `allowed` (what the
     dispatcher said, and the facts the caller may share now) are ignored."""
@@ -115,6 +156,7 @@ async def run_script(script: dict[str, Any], scenario: Any, settings: Any, llm: 
     s = CallSession(scenario=scenario, settings=settings, llm=llm, send=send,
                     call_sid=f"EVAL-{script['id']}", caller_number="", clock=clock)
     caller_lines = [s.history[1]["content"]]
+    known = scenario_text(scenario)
     dispatcher_said = ""
     rows = []
     for i, line in enumerate(script["turns"]):
@@ -144,6 +186,7 @@ async def run_script(script: dict[str, Any], scenario: Any, settings: Any, llm: 
             "loop": is_loop(reply),
             "echo": is_echo(reply, line),
             "loop_cut": s.loop_cuts > cuts_before,
+            "invented": invented(reply, known + " " + dispatcher_said),
             "format": bool(FORMAT_RE.search(reply)),
             "first_token_s": round(first_at[0] - t0, 3) if first_at else None,
             "total_s": round(total, 3),
@@ -169,6 +212,7 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "loop_%": pct(sum(1 for r in rows if r.get("loop")), n),
         "echo_%": pct(sum(1 for r in rows if r.get("echo")), n),
         "loop_cut_%": pct(sum(1 for r in rows if r.get("loop_cut")), n),
+        "invented_%": pct(sum(1 for r in rows if r.get("invented")), n),
         "too_long_%": pct(sum(1 for r in rows if r["words"] > MAX_WORDS), n),
         "format_%": pct(sum(1 for r in rows if r["format"]), n),
         "words_mean": round(statistics.mean(r["words"] for r in rows), 1) if rows else 0.0,
