@@ -97,3 +97,17 @@ Newest first. Each entry: what was done, what was verified, what is open.
 - Trust Hub approval, then buy a US local number (voice + SMS), set the voice webhook, first real call, then T1 to T7.
 - Not yet heard on a real call: whether the spoken code is clear enough to write down.
 - Repeats in caller replies (15%).
+
+## 2026-12-20: Day 4 (continued), caller repeats
+
+**Done**
+- The caller evaluation has two new checks, `loop` (one reply repeating itself) and `echo` (opening with the dispatcher's filler), plus a loop-cut count and a `--tag` label for runs.
+- Noise measured: on identical settings repeats move 10–21% per run, echoes 3–21%. Changes are now judged on 4 runs each.
+- Prompt v3 (rules against repeating): inside the noise, one new leak. Reverted.
+- Repeat penalty 1.2: replies grew to 45 words, 52% too long, 3.4% leaks. Rejected; `OLLAMA_REPEAT_PENALTY` stays at 0 (Ollama default).
+- Loop guard (D-018): a live reply stops when a 3-word phrase would be said a third time. Loops heard 1.7% → 0, too long ~3% → 0.4%, no change in leaks or latency. Kept.
+- Tests: 87 passing.
+
+**Open**
+- Echoes (~11%) and plea repeats on filler turns. Prompt tweaks are not worth more runs; next options are fine-tuning (after growing the test set), the 3B model if latency allows, or an opening-echo filter.
+- Trust Hub approval, then the number and T1 to T7.
