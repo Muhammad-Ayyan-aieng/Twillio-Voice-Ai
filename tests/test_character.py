@@ -1,4 +1,4 @@
-from app.engine.character import AudioTagFilter, build_system_prompt, build_turn, spoken_text
+from app.engine.character import AudioTagFilter, LoopGuard, build_system_prompt, build_turn, spoken_text
 from app.engine.llm import thinking_for_low_latency
 from app.engine.scenario import ScenarioLibrary
 from app.engine.state import SimulationState, TurnDelta
@@ -6,6 +6,21 @@ from app.engine.state import SimulationState, TurnDelta
 
 def _run(f: AudioTagFilter, chunks: list[str]) -> str:
     return "".join(f.feed(c) for c in chunks) + f.flush()
+
+
+def test_loop_guard_stops_third_repeat_across_chunks() -> None:
+    g = LoopGuard()
+    chunks = ["I can't", "... I... I can", "'t... I... I ca", "n't... I... I can't..."]
+    allowed = [c for c in chunks if g.allow(c)]
+    assert g.tripped and len(allowed) < len(chunks)
+    assert not g.allow("more")  # stays tripped for the rest of the reply
+
+
+def test_loop_guard_allows_normal_panic() -> None:
+    g = LoopGuard()
+    for c in ["Please, please, please help! ", "The water is on the stairs, ", "go, go, go!"]:
+        assert g.allow(c)
+    assert not g.tripped
 
 
 def test_filter_strips_tags_split_across_chunks() -> None:
