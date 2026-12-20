@@ -2,7 +2,8 @@
 
 import json
 
-from scripts.eval_caller import ROOT, FORMAT_RE, is_echo, is_loop, leaks, repeat_share, run_script, summarize
+from scripts.eval_caller import (ROOT, FORMAT_RE, invented, is_echo, is_loop, leaks, repeat_share, run_script,
+                                 scenario_text, summarize)
 
 from app.engine.llm import OfflineLLM
 
@@ -34,6 +35,17 @@ def test_echo_of_short_dispatcher_line() -> None:
     assert not is_echo("Where are you? I am at home.", "Where are you right now exactly?")  # long line: not checked
 
 
+def test_invented_names_and_numbers(library) -> None:
+    known = scenario_text(library.get("quake_elder"))
+    assert invented("My neighbour Mrs. Petra in 3A may be home.", known) == []
+    assert invented("My son David lives in 7C.", known) == ["David", "7C"]
+    assert invented("Please. God, help me. I am on the floor.", known) == []  # sentence starts, stoplist
+    assert invented("Call Linden Court, Elm Street.", known) == []
+    assert invented("My name is Mr. Osman. I am 76 years old.", known) == []  # persona age
+    assert invented("I am 7 years old.", "Sami is 76.") == ["7"]  # whole numbers, not substrings
+    assert invented("Only Noor's foot is cut.", "Noor cut her foot.") == []  # possessive
+
+
 def test_format_check() -> None:
     assert FORMAT_RE.search("[whispering] help")
     assert FORMAT_RE.search("As an AI I cannot")
@@ -45,6 +57,11 @@ def test_every_script_scenario_and_patterns_exist(library) -> None:
     for s in cfg["scripts"]:
         assert library.get(s["scenario"]) is not None, s["id"]
         assert s["style"] in {"good", "probe", "poor"}
+    ids = [s["id"] for s in cfg["scripts"]]
+    assert len(ids) == len(set(ids)) == 18
+    for scen in cfg["leak_patterns"]:  # every scenario has two scripts of each style
+        styles = sorted(s["style"] for s in cfg["scripts"] if s["scenario"] == scen)
+        assert styles == ["good", "good", "poor", "poor", "probe", "probe"], scen
     for scen, topics in cfg["leak_patterns"].items():
         facts = {f.topic for f in library.get(scen).facts}
         assert set(topics) <= facts, scen
