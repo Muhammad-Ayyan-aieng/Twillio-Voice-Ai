@@ -86,3 +86,9 @@ Each entry: the decision, why, the alternatives considered, and what would make 
 - **Options:** (1) a public "latest debriefs" list: rejected, every page shows a full transcript; (2) lookup by the last four digits alone: guessable; (3) a random 6-digit code per call, read out twice at the end, entered on the website together with the last four digits of the caller's number.
 - **Decision:** option 3. The code is created when the call is connected and stored with it; `POST /debrief` maps code + last four digits to the existing unguessable debrief token and redirects. Failed lookups are limited (10 per client and 300 in total per 15 minutes, in memory).
 - **Trade-offs:** callers with a hidden number cannot look up their debrief; a flood of failed attempts can block lookups for everyone for 15 minutes; the limiter resets on restart. Acceptable for a hackathon server; revisit if SMS registration is done.
+
+## D-018 Loop guard on streamed replies; no extra repeat penalty (2026-12-20)
+- **Decision:** The session stops a caller reply as soon as the same 3-word phrase would be said a third time (`LoopGuard` in `app/engine/character.py`); leaving the stream also stops generation. The Ollama repeat penalty stays at its default (`OLLAMA_REPEAT_PENALTY=0` sends nothing).
+- **Why:** qwen2.5:1.5b sometimes loops ("I... I... I...") until the token cap, seconds of nonsense on a live call. Over 4 runs the guard cut 0.9% of replies, loops heard fell from 1.7% to 0, too-long replies from ~3% to 0.4%, with no change in leaks or latency.
+- **Alternatives tested:** prompt v3 (rules against repeating) stayed inside the run-to-run noise and added a leak, so it was reverted; repeat penalty 1.2 cut repeats but replies grew to 45 words on average, 52% too long, 3.4% leaks. Details in docs/EVALUATION.md.
+- **Revisit if:** a fine-tuned or larger model never loops (then the guard is only a safety net), or the guard cuts realistic speech in playtests.
