@@ -98,6 +98,9 @@ class Settings(BaseSettings):
     # Hard cap on one spoken reply (35 words is ~50 tokens). qwen2.5:1.5b sometimes looped
     # ("I... I... I...") until the 1024-token limit: ~500 words on a live call (2026-12-07).
     ollama_character_max_tokens: int = Field(default=120, ge=32)
+    # Repeat penalty for spoken replies only (not JSON). 0 = Ollama's default (1.1 over the last
+    # 64 tokens). See docs/EVALUATION.md for the measured effect.
+    ollama_repeat_penalty: float = Field(default=0.0, ge=0.0, le=2.0)
 
     def for_backend(self) -> "Settings":
         """Copy whose model fields match the selected backend, so the rest of the app can
