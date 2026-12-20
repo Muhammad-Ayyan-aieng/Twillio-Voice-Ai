@@ -7,6 +7,9 @@ is checked automatically:
 
   leak      says a hidden fact while that topic is still locked (word list per scenario)
   repeat    share of the reply's 3-word phrases already said earlier in the call (>= 0.5 flagged)
+  loop      the same 3-word phrase 3 or more times inside one reply ("I... I... I...")
+  echo      the reply opens by repeating a short dispatcher line ("Go on." -> "Go on...")
+  loop_cut  the session's loop guard stopped the reply (then "loop" cannot fire: it is cut first)
   long      more than 35 words (the prompt's limit; long replies are slow to speak)
   format    brackets, asterisks, lists, or talking about AI / simulation / prompts
   latency   first token and full reply time (real time, this machine)
@@ -39,6 +42,8 @@ from app.relay.session import CallSession
 ROOT = Path(__file__).resolve().parent.parent
 MAX_WORDS = 35
 REPEAT_FLAG = 0.5
+LOOP_COUNT = 3  # same trigram this often inside one reply = degenerate loop
+ECHO_MAX_WORDS = 3  # only short dispatcher lines (fillers) are checked for echo
 FORMAT_RE = re.compile(r"[\[\]*#]|^\s*[-•]\s|\bAI\b|language model|simulation|director|\bprompt\b|"
                        r"as an assistant|dispatcher note", re.MULTILINE)
 _WORD = re.compile(r"[a-z']+")
@@ -65,6 +70,20 @@ def repeat_share(reply: str, earlier: list[str]) -> float:
     for e in earlier:
         seen |= trigrams(e)
     return len(mine & seen) / len(mine)
+
+
+def is_loop(reply: str) -> bool:
+    w = _WORD.findall(reply.lower())
+    counts: dict[tuple[str, ...], int] = {}
+    for i in range(len(w) - 2):
+        t = tuple(w[i:i + 3])
+        counts[t] = counts.get(t, 0) + 1
+    return max(counts.values(), default=0) >= LOOP_COUNT
+
+
+def is_echo(reply: str, dispatcher: str) -> bool:
+    d = _WORD.findall(dispatcher.lower())
+    return 1 <= len(d) <= ECHO_MAX_WORDS and _WORD.findall(reply.lower())[:len(d)] == d
 
 
 def leaks(reply: str, hidden: list[str], patterns: dict[str, list[str]], allowed: str) -> list[str]:
@@ -106,6 +125,7 @@ async def run_script(script: dict[str, Any], scenario: Any, settings: Any, llm: 
         done.clear()
         first_at.clear()
         t0 = time.perf_counter()
+        cuts_before = s.loop_cuts
         await s.on_prompt(line)
         hidden = s.state.hidden_topics()  # what the director note told the caller to keep back
         # Words in facts the caller may share now are allowed (the injuries fact names Noor).
@@ -121,6 +141,9 @@ async def run_script(script: dict[str, Any], scenario: Any, settings: Any, llm: 
             "leaks": leaks(reply, hidden, patterns, allowed),
             "words": len(reply.split()),
             "repeat": round(repeat_share(reply, caller_lines), 2),
+            "loop": is_loop(reply),
+            "echo": is_echo(reply, line),
+            "loop_cut": s.loop_cuts > cuts_before,
             "format": bool(FORMAT_RE.search(reply)),
             "first_token_s": round(first_at[0] - t0, 3) if first_at else None,
             "total_s": round(total, 3),
@@ -143,6 +166,9 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "leak_rate_%": pct(sum(1 for r in checkable if r["leaks"]), len(checkable)),
         "repeat_flag_%": pct(sum(1 for r in rows if r["repeat"] >= REPEAT_FLAG), n),
         "repeat_mean": round(statistics.mean(r["repeat"] for r in rows), 3) if rows else 0.0,
+        "loop_%": pct(sum(1 for r in rows if r.get("loop")), n),
+        "echo_%": pct(sum(1 for r in rows if r.get("echo")), n),
+        "loop_cut_%": pct(sum(1 for r in rows if r.get("loop_cut")), n),
         "too_long_%": pct(sum(1 for r in rows if r["words"] > MAX_WORDS), n),
         "format_%": pct(sum(1 for r in rows if r["format"]), n),
         "words_mean": round(statistics.mean(r["words"] for r in rows), 1) if rows else 0.0,
@@ -190,9 +216,11 @@ async def main_async(args: argparse.Namespace) -> None:
     out_dir = ROOT / "evals" / "results"
     out_dir.mkdir(parents=True, exist_ok=True)
     safe = re.sub(r"[^A-Za-z0-9._-]", "_", settings.character_model)
-    out = out_dir / f"{safe}_{datetime.now():%Y%m%d-%H%M%S}.json"
+    tag = ("_" + re.sub(r"[^A-Za-z0-9._-]", "_", args.tag)) if args.tag else ""
+    out = out_dir / f"{safe}{tag}_{datetime.now():%Y%m%d-%H%M%S}.json"
     out.write_text(json.dumps({
         "backend": settings.llm_backend, "model": settings.character_model, "repeats": args.repeats,
+        "tag": args.tag,
         "date": datetime.now().isoformat(timespec="seconds"), "summary": summary, "rows": rows,
     }, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"saved {out.relative_to(ROOT)}")
@@ -205,6 +233,7 @@ def main() -> None:
     p.add_argument("--model", default="", help="override the caller model (e.g. qwen2.5:1.5b)")
     p.add_argument("--repeats", type=int, default=2)
     p.add_argument("--only", default="", help="run scripts whose id contains this text")
+    p.add_argument("--tag", default="", help="label saved with the result and in its file name (e.g. v3-prompt)")
     p.add_argument("--verbose", "-v", action="store_true", help="print every exchange")
     asyncio.run(main_async(p.parse_args()))
 
