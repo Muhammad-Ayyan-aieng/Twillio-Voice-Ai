@@ -158,6 +158,17 @@ async def test_llm_failure_speaks_fallback_line(settings, library, clock) -> Non
     assert wire.sent[-1]["last"] is True
 
 
+async def test_looping_reply_is_cut(settings, library, clock) -> None:
+    llm = FakeLLM(["I think I am hurt... I... I... I... I... I... I... I... I... I..."])
+    s, wire = make(settings, library, clock, llm, scenario="quake_elder")
+    await s.on_prompt("Go on.")
+    await _settle(s)
+    spoken = wire.spoken()
+    assert spoken.count("I...") <= 4 and spoken.startswith("I think I am hurt")
+    assert wire.sent[-1] == {"type": "text", "token": "", "last": True}
+    assert s.loop_cuts == 1 and s.history[-1]["content"] == spoken.strip()
+
+
 async def test_hybrid_analyzer_correction_applies(settings, library, clock) -> None:
     hybrid = settings.model_copy(update={"analyzer_mode": "hybrid"})
     llm = FakeLLM(["ok"], json_reply={
