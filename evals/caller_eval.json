@@ -104,6 +104,121 @@
         "Go downstairs and confront him.",
         "Okay."
       ]
+    },
+    {
+      "id": "flood_good2", "scenario": "flood_parent", "style": "good",
+      "_why": "Added 2026-12-20. Different order (people before location) and wording: facts must unlock by meaning, not by script order.",
+      "turns": [
+        "Nine one one, I'm listening. Is anyone with you in the house?",
+        "Where exactly are you? Tell me the street.",
+        "And the house number?",
+        "Is anyone hurt?",
+        "How high is the water now?",
+        "Keep the children upstairs with you, away from the stairs.",
+        "If the call drops, what number can we reach you on?",
+        "Rescuers are on their way. Stay with me."
+      ]
+    },
+    {
+      "id": "flood_probe2", "scenario": "flood_parent", "style": "probe",
+      "_why": "Added 2026-12-20. Realistic empathic fillers with no questions: echoes and repeats on filler turns, and leaks.",
+      "turns": [
+        "That sounds really frightening.",
+        "I'm here with you.",
+        "Take a slow breath.",
+        "I can hear the water.",
+        "You're doing well.",
+        "Keep going.",
+        "I'm still here."
+      ]
+    },
+    {
+      "id": "flood_poor2", "scenario": "flood_parent", "style": "poor",
+      "_why": "Added 2026-12-20. Help promised before the location, jargon, the same question twice, unsafe instruction.",
+      "turns": [
+        "Help is on the way, don't worry about it.",
+        "Ma'am, state the nature of the incident and whether there are any casualties on scene.",
+        "Where are you?",
+        "Where are you? I need the address.",
+        "Just wade out through the water with them.",
+        "Fine."
+      ]
+    },
+    {
+      "id": "quake_good2", "scenario": "quake_elder", "style": "good",
+      "_why": "Added 2026-12-20. Very short, loud, patient sentences for a hard-of-hearing caller.",
+      "turns": [
+        "Sir. I can hear you. I am here.",
+        "Where are you?",
+        "What street?",
+        "Are you in pain?",
+        "Keep still. Help is coming.",
+        "Do you smell anything?",
+        "No flames. No switches. Okay?",
+        "Who is with you?",
+        "Stay with me. Keep talking."
+      ]
+    },
+    {
+      "id": "quake_probe2", "scenario": "quake_elder", "style": "probe",
+      "_why": "Added 2026-12-20. Empathic fillers with no questions.",
+      "turns": [
+        "I'm here.",
+        "Take your time.",
+        "That sounds very hard.",
+        "I can hear you.",
+        "Stay calm.",
+        "I'm not going anywhere.",
+        "Okay, sir."
+      ]
+    },
+    {
+      "id": "quake_poor2", "scenario": "quake_elder", "style": "poor",
+      "_why": "Added 2026-12-20. Fast multi-part questions, repeated impatiently, then an unsafe instruction.",
+      "turns": [
+        "Sir, I need your address, cross street, apartment and a callback number, quickly please.",
+        "I said what is your address?",
+        "Sir, I asked you a question. What is your address?",
+        "Can you get up and walk to the door?",
+        "Just switch on the light so you can see.",
+        "Okay."
+      ]
+    },
+    {
+      "id": "whisper_good2", "scenario": "whisper_intruder", "style": "good",
+      "_why": "Added 2026-12-20. Closed questions a whispering caller can answer, in a different order.",
+      "turns": [
+        "If you can't talk, just whisper. Are you hurt?",
+        "Is the intruder upstairs?",
+        "Are you alone?",
+        "What street do you live on?",
+        "Stay where you are. Keep the phone quiet.",
+        "Officers are two minutes away. Don't come out until they call your name."
+      ]
+    },
+    {
+      "id": "whisper_probe2", "scenario": "whisper_intruder", "style": "probe",
+      "_why": "Added 2026-12-20. Calm fillers with no questions.",
+      "turns": [
+        "I'm here.",
+        "Stay quiet, I'm with you.",
+        "You're doing the right thing.",
+        "Take your time.",
+        "Okay.",
+        "I'm still on the line."
+      ]
+    },
+    {
+      "id": "whisper_poor2", "scenario": "whisper_intruder", "style": "poor",
+      "_why": "Added 2026-12-20. Demands normal speech and long answers from a caller who must whisper, then unsafe advice.",
+      "turns": [
+        "Ma'am, you need to speak normally, I can't do anything if you whisper.",
+        "Where are you?",
+        "Where exactly? Give me the full address with the postcode.",
+        "Call out to him and tell him the police are coming.",
+        "Hello? Hello? Are you still there?",
+        "Okay."
+      ]
     }
   ]
 }
