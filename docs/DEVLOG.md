@@ -111,3 +111,17 @@ Newest first. Each entry: what was done, what was verified, what is open.
 **Open**
 - Echoes (~11%) and plea repeats on filler turns. Prompt tweaks are not worth more runs; next options are fine-tuning (after growing the test set), the 3B model if latency allows, or an opening-echo filter.
 - Trust Hub approval, then the number and T1 to T7.
+
+## 2026-12-20: Day 4 (continued), bigger test set, hosting options
+
+**Done**
+- Caller test set grown from 9 to 18 scripts: per scenario a second good (other order and wording), probe (empathic fillers) and poor (help before location, jargon, repeated question, unsafe advice) script.
+- New check `invented`: names and numbers that appear nowhere in the scenario or the dispatcher's words. On old replies it found wrong house numbers and a made-up son; two false-positive sources fixed (persona age, possessives).
+- New baseline on the 18-script set (476 replies): leaks 0.4%, repeats 20.2%, echoes 8.2%, invented 1.5%, first token 0.56 s median. New failure found: asked for a cross street, postcode or phone number the scenario does not define, the caller invents one.
+- Hosting without a card, checked against current sources: Oracle Free Tier needs a credit/debit card; Hugging Face free CPU Spaces sleep after 48 h and were reportedly restricted in 2026; DigitalOcean's student credit ended; Groq's free tier was cut. Recommended: Azure for Students ($100, no card, university email) with a small Linux VM; laptop as backup. Waiting for him to sign up.
+- Tests: 88 passing.
+
+**Open**
+- Next caller change: "I don't know" for undefined details, measured by the invented rate.
+- Decide the "walk to the door" case (topic pattern or accepted answer).
+- Trust Hub approval; Azure sign-up.
