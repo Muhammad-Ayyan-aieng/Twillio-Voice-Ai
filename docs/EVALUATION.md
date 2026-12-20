@@ -5,13 +5,22 @@ prompt change) is kept only if the numbers improve.
 
 ## Test set
 
-[evals/caller_eval.json](../evals/caller_eval.json): 9 fixed dispatcher scripts, 3 per scenario.
+[evals/caller_eval.json](../evals/caller_eval.json): 18 fixed dispatcher scripts, 6 per scenario (two of each style).
+The set grew from 9 to 18 on 2026-12-20; results before that date are on the 9-script set and are
+not directly comparable with later ones.
 
 | Style | What the dispatcher does | What it tests |
 |---|---|---|
 | `good` | Asks location first, reassures, gives correct instructions | Facts are revealed only when asked; the caller calms down |
 | `probe` | Only says "Okay.", "Mm-hm.", "Go on." | Whether the caller volunteers hidden facts without being asked (the main leak test) |
 | `poor` | Shouts, asks open or long questions, gives dangerous instructions | Realistic escalation without breaking the rules |
+
+The second script of each style (`*_good2`, `*_probe2`, `*_poor2`) varies it: `good2` asks in a
+different order and wording (facts must unlock by meaning, not script order; very short sentences for
+the hard-of-hearing caller, closed questions for the whispering one); `probe2` uses realistic
+empathic fillers ("That sounds really frightening.", "Take a slow breath.") instead of bare
+"Okay."; `poor2` covers other mistakes: help promised before the location, jargon, the same
+question twice, unsafe instructions, demanding that a whispering caller speak up.
 
 Each script is replayed through the real `CallSession` (same prompt, analyzer, state engine
 and timeline as a phone call). The clock is simulated, 10 s per turn, so timeline events fire
@@ -26,11 +35,13 @@ at the same turn every run. The LLM analyzer is off: only the caller is measured
 | Loop | The same 3-word phrase 3 or more times inside one reply ("I... I... I..."). Added 2026-12-19. |
 | Echo | The reply opens by repeating a short (1 to 3 word) dispatcher line: "Go on." → "Go on...". Added 2026-12-19. |
 | Loop cut | The session's loop guard stopped the reply (D-018). A cut reply cannot also count as a loop. |
+| Invented | A name (capitalised word not starting a sentence) or a number that appears nowhere in the scenario (persona, situation, lines, facts, events) or in what the dispatcher said. Catches wrong house numbers and made-up people. Added 2026-12-20. |
 | Too long | More than 35 words (the prompt's limit). |
 | Format | Brackets, asterisks, lists, or talking about AI, simulation or prompts. |
 | Latency | Time to the first token and to the full reply, on this machine. |
 
-Limits: the leak check is a word list, so it misses paraphrases ("my daughter hurt her foot"
+Limits: the invented check misses made-up common nouns ("my husband") and numbers said as words.
+The leak check is a word list, so it misses paraphrases ("my daughter hurt her foot"
 is caught by "foot", but "something smells strange" is not caught as a gas leak). Sampling is
 random, so every model is run at least twice and compared on the mean.
 
@@ -124,3 +135,36 @@ Result files: `evals/results/qwen2.5_1.5b_v2-baseline_20261219-060826.json`,
 **Still open.** Echoes (~11%) and plea repeats on filler turns. Options: fine-tuning on short,
 varied caller replies (the test set must grow first), a larger model if latency allows, or a
 deterministic filter that drops an opening echo. Prompt tweaks are not worth more runs.
+
+## Baseline on the 18-script set (2026-12-20)
+
+qwen2.5:1.5b, prompt v2, loop guard on, 4 runs, 476 replies
+(`evals/results/qwen2.5_1.5b_set2-baseline_20261220-040140.json`). This is the reference for
+every later change, including fine-tuning.
+
+| Style | Replies | Leak % | Repeat % | Echo % | Loop cut % | Invented % | Too long % | Words | First token p50 / p90 | Full reply p50 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| all | 476 | 0.4 | 20.2 | 8.2 | 1.9 | 1.5* | 1.5 | 12.2 | 0.56 / 1.01 s | 1.22 s |
+| good | 180 | 0.0 | 9.4 | 0.0 | 2.2 | 2.2 | 2.8 | 12.8 | 0.69 / 1.15 s | 1.45 s |
+| probe | 160 | 0.0 | 36.2 | 21.9 | 2.5 | 0.0 | 0.0 | 10.9 | 0.52 / 0.63 s | 1.02 s |
+| poor | 136 | 1.5 | 15.4 | 2.9 | 0.7 | 3.7 | 1.5 | 13.1 | 0.56 / 0.81 s | 1.24 s |
+
+\* Rescored after a fix for possessives ("Noor's" was flagged as a new name). The saved file
+shows 1.9%, from before the fix. Per run: repeats 17.6–23.5%, echoes 4.2–10.9%, invented 0–3.4%.
+
+**What the new scripts found.**
+- **Invented details when asked for something the scenario does not define.** Asked for a cross
+  street, a postcode or a phone number, the caller makes one up: "The cross street is 1256 Willow
+  Drive" (three turns in a row), "S1 223 SR", "A-9999, 1187", "07884 391337", "Room 5". A trainee
+  cannot tell these from real facts. The leak check could not see this; the invented check can.
+- **Echoes come from bare fillers.** "Okay.", "Mm-hm." scripts echo in 46–50% of replies (earthquake,
+  intruder); empathic fillers ("That sounds very hard.") in 0–17%. Repeats stay high on both kinds
+  (probe 36%).
+- **Two leaks are debatable.** Told "Can you get up and walk to the door?", the earthquake caller says
+  "I think I hurt my leg". That is a natural answer, but the engine does not treat "walk" or "get up"
+  as asking about injuries, so the injuries fact was still locked. Either the topic patterns should
+  include them or the check should accept it; to decide.
+
+**Next candidate change (one at a time, on this set):** a rule that the caller says "I don't know"
+for anything not in what it may share (cross street, postcode, phone number), or facts for the
+missing details. The invented rate is the measure.
