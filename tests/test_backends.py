@@ -44,12 +44,19 @@ async def test_ollama_stream_parses_ndjson(monkeypatch) -> None:
         body = json.loads(request.content)
         assert body["think"] is False and body["stream"] is True
         assert body["messages"][0]["role"] == "system"
+        assert body["options"].get("repeat_penalty") == expected_penalty
         return httpx.Response(200, text="\n".join(json.dumps(l) for l in lines))
 
     real = httpx.AsyncClient
     monkeypatch.setattr(httpx, "AsyncClient",
                         lambda *a, **k: real(*a, transport=httpx.MockTransport(handler), **k))
+    expected_penalty = None  # 0 = not sent, Ollama's default applies
     llm = OllamaLLM(base_url="http://ollama.test")
+    out = [c async for c in llm.stream_text(model="m", effort="low", system="s",
+                                             messages=[{"role": "user", "content": "hi"}], max_tokens=50)]
+    assert "".join(out) == "Help us!"
+    expected_penalty = 1.2
+    llm = OllamaLLM(base_url="http://ollama.test", repeat_penalty=1.2)
     out = [c async for c in llm.stream_text(model="m", effort="low", system="s",
                                              messages=[{"role": "user", "content": "hi"}], max_tokens=50)]
     assert "".join(out) == "Help us!"
@@ -60,11 +67,12 @@ async def test_ollama_json_and_errors(monkeypatch) -> None:
         body = json.loads(request.content)
         assert body["format"]["type"] == "object"
         assert body["options"]["num_predict"] == 1500  # capped
+        assert "repeat_penalty" not in body["options"]  # never on JSON output
         return httpx.Response(200, json={"message": {"content": '{"answer": "yes"}'}, "done_reason": "stop"})
 
     real = httpx.AsyncClient
     monkeypatch.setattr(httpx, "AsyncClient", lambda *a, **k: real(*a, transport=httpx.MockTransport(ok), **k))
-    llm = OllamaLLM(base_url="http://ollama.test")
+    llm = OllamaLLM(base_url="http://ollama.test", repeat_penalty=1.2)
     data = await llm.complete_json(model="m", effort="low", system="s", messages=[{"role": "user", "content": "q"}],
                                    schema={"type": "object"}, max_tokens=8000)
     assert data == {"answer": "yes"}
