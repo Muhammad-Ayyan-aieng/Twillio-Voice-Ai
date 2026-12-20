@@ -20,7 +20,8 @@ from typing import Any
 
 from ..config import Settings
 from ..engine.analyzer import HeuristicAnalyzer, LLMAnalyzer, correction
-from ..engine.character import OPENING_TURN, AudioTagFilter, build_system_prompt, build_turn, spoken_text
+from ..engine.character import (OPENING_TURN, AudioTagFilter, LoopGuard, build_system_prompt, build_turn,
+                                spoken_text)
 from ..engine.llm import LLMClient, LLMError
 from ..engine.scenario import Scenario
 from ..engine.state import SimulationState, TurnDelta
@@ -85,6 +86,7 @@ class CallSession:
         self._t0 = clock()
         self._speech_end = estimate_speech_seconds(opening)  # elapsed time the caller stops talking
         self._last_trainee_at = 0.0
+        self.loop_cuts = 0  # replies stopped by the loop guard
         self._nudges = 0
         self._partial: list[str] = []
         self._ending = False
@@ -210,6 +212,7 @@ class CallSession:
 
     async def _reply(self, prompt_at: float | None) -> None:
         filt = AudioTagFilter(self._keep_tags)
+        guard = LoopGuard()
         first = True
         try:
             async for chunk in self._llm.stream_text(
@@ -222,12 +225,17 @@ class CallSession:
                 out = filt.feed(chunk)
                 if not out:
                     continue
+                if not guard.allow(out):
+                    # Leaving the loop closes the stream, so the model stops generating too.
+                    self.loop_cuts += 1
+                    log.warning("caller reply cut: repeated phrase loop")
+                    break
                 if first and prompt_at is not None:
                     self.record.turn_latencies_ms.append((self._clock() - prompt_at) * 1000)
                 first = False
                 self._reply_spoken.append(out)
                 await self._send(protocol.text_token(out, last=False))
-            tail = filt.flush()
+            tail = "" if guard.tripped else filt.flush()
             if tail:
                 self._reply_spoken.append(tail)
                 await self._send(protocol.text_token(tail, last=False))
