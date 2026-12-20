@@ -5,6 +5,7 @@ Uses Ollama's native REST API (POST /api/chat) with httpx:
 - structured output: "format": <JSON schema>,
 - "think": false turns off qwen3's reasoning for speed,
 - options.num_thread sets CPU threads (0 = let Ollama decide),
+- options.repeat_penalty (spoken replies only; a penalty could break JSON output),
 - keep_alive keeps the model loaded between calls.
 `effort` is an Anthropic concept and is ignored here.
 
@@ -28,8 +29,9 @@ log = logging.getLogger(__name__)
 
 class OllamaLLM:
     def __init__(self, base_url: str = "http://127.0.0.1:11434", think: bool = False, num_thread: int = 0,
-                 keep_alive: str = "30m", timeout_seconds: float = 60.0):
+                 keep_alive: str = "30m", timeout_seconds: float = 60.0, repeat_penalty: float = 0.0):
         self._base = base_url.rstrip("/")
+        self._repeat_penalty = repeat_penalty
         self._think = think
         self._num_thread = num_thread
         self._keep_alive = keep_alive
@@ -43,7 +45,8 @@ class OllamaLLM:
     def from_settings(cls, settings: Any) -> "OllamaLLM":
         return cls(base_url=settings.ollama_base_url, think=settings.ollama_think,
                    num_thread=settings.ollama_num_thread, keep_alive=settings.ollama_keep_alive,
-                   timeout_seconds=max(60.0, settings.llm_timeout_seconds))
+                   timeout_seconds=max(60.0, settings.llm_timeout_seconds),
+                   repeat_penalty=settings.ollama_repeat_penalty)
 
     def _body(self, model: str, system: str, messages: list[dict[str, Any]], max_tokens: int,
               stream: bool, fmt: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -67,6 +70,8 @@ class OllamaLLM:
         self, *, model: str, effort: str, system: str, messages: list[dict[str, Any]], max_tokens: int
     ) -> AsyncIterator[str]:
         body = self._body(model, system, messages, max_tokens, stream=True)
+        if self._repeat_penalty:
+            body["options"]["repeat_penalty"] = self._repeat_penalty
         try:
             async with httpx.AsyncClient(timeout=self._timeout) as client:
                 async with client.stream("POST", f"{self._base}/api/chat", json=body) as resp:
